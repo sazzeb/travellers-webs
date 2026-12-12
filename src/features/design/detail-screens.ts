@@ -1,0 +1,22 @@
+// Exact matching source frames; no invented detail pages.
+export const detailScreens: Record<string, string> = {
+  '/destinations/barcelona': '61:107998',
+  '/destinations/lisbon': '61:108013',
+  '/destinations/mexico-city': '61:108028',
+  '/guides/barcelona-square-by-square': '94:320',
+  '/guides/two-mornings-in-kyoto': '94:367',
+  '/guides/three-squares-before-lunch': '94:425',
+  '/events/venice-carnival': '72:165',
+  '/events/gion-matsuri': '61:108230',
+  '/events/dia-de-muertos': '61:108256',
+  '/events/sao-joao': '72:191',
+  '/events/edinburgh-fringe': '61:108360',
+  '/events/songkran': '61:108334',
+  '/stays/casa-del-pati': '61:109920',
+  '/stays/alfama-window-loft': '61:109946',
+  '/stays/higashiyama-house': '61:109972',
+  '/stays/palm-motor-lodge': '61:109998',
+  '/stays/dar-safran': '61:110024',
+  '/stays/harbor-light-inn': '61:110076',
+  '/stays/sawah-garden-villa': '61:110102',
+};

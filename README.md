@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TravelWise — original Figma prototype
 
-## Getting Started
+The active interface has been rebuilt from the supplied `travelroam.fig` archive. It uses the file's original image assets, decoded vector geometry, text, layout measurements, component overrides, screen states, and prototype actions. The earlier reinterpretation is no longer the active interface.
 
-First, run the development server:
+## Preview
 
-```bash
-npm run dev
-# or
+```sh
+yarn install
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Application: http://localhost:3000
+- Original screen index: http://localhost:3000/prototype/screens
+- Specific frame: `/prototype?screen=61%3A111175&review=1`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The screen index uses **review mode**, which pauses automatic Figma timers so protected and transitional frames remain visible for inspection. The application routes run the original timers and conditional navigation, including signed-out redirects.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scope and fidelity
 
-## Learn More
+The archive contains 470,843 nodes. The importer exposes 10,824 screen frames, including repeated prototype variants, and 797 deduplicated image/vector assets. These are frame counts, not unique product pages. Original components are resolved with their per-instance overrides, including initially hidden variable-bound layers.
 
-To learn more about Next.js, take a look at the following resources:
+This is an **interactive design prototype**, not a completed production application. Its controls follow the saved Figma actions and example values. It does not provide live authentication, payments, bookings, eSIM activation, or unrestricted editable business forms. Prototype variables are held in memory and reset on refresh.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+At 1440px the prototype uses the authored desktop measurements. Smaller windows proportionally scale that desktop canvas; a separate mobile layout has not been invented. A comprehensive pixel-difference comparison of every state has not been performed. The generated renderer is the fidelity baseline for subsequent semantic, responsive application implementation.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Structure
 
-## Deploy on Vercel
+- `src/features/design/`: typed scene components, expression evaluator, prototype state hook, dialogs, transitions, and review index.
+- `public/design/`: original local assets, compressed per-screen data, source frame index, and runtime variable/target index.
+- `tests/figma-prototype.spec.ts`: browser tests against the source designs.
+- `docs/figma-prototype-rebuild.md`: implementation evidence and remaining work.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+SCSS styles the prototype runtime; Tailwind styles the separate review index. Individual screens are loaded on demand. No screen screenshots are used as application UI assets; text and layout are rendered as DOM elements.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The previous feature components and unit tests remain in the repository as inactive implementation history. They are not used to define the new visual design. Superseded browser tests were moved to the ignored local source cache because they asserted the rejected redesign.
+
+## Verification
+
+```sh
+yarn lint
+yarn typecheck
+yarn test
+yarn build
+yarn test:e2e
+```
+
+The original import was checked for missing assets, unresolved navigation destinations, and unsupported binding fields. Browser tests verify representative interactions and all primary/account entry routes in desktop and mobile-sized viewports. Mobile tests verify scaling and navigation, not a separately designed mobile interface.
+
+## Design source
+
+Runtime assets and compressed screen data are included in the project. The one-time archive import and inspection scripts have been removed; they are not required to run, build, or test the application. Reimporting an updated `.fig` archive requires restoring that tooling. The large local decoded source cache remains ignored by Git.

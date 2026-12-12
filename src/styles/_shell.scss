@@ -1,0 +1,249 @@
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  width: min(1380px, calc(100% - 64px));
+  height: 86px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 850;
+  letter-spacing: -1.1px;
+  white-space: nowrap;
+}
+.brand-mark {
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #6234c8;
+  color: #fff;
+  margin-right: 9px;
+  svg {
+    transform: rotate(-35deg);
+  }
+}
+.brand-dot {
+  color: var(--purple);
+}
+.main-nav {
+  display: flex;
+  gap: 26px;
+  align-self: stretch;
+  a {
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 750;
+    position: relative;
+    white-space: nowrap;
+    &::after {
+      content: '';
+      height: 2px;
+      position: absolute;
+      bottom: 22px;
+      left: 0;
+      right: 0;
+      background: var(--purple);
+      transform: scaleX(0);
+      transition: transform 0.2s;
+    }
+    &:hover,
+    &.active {
+      color: var(--purple);
+      &::after {
+        transform: scaleX(1);
+      }
+    }
+  }
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.sign-in {
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.menu-toggle {
+  display: none;
+}
+.site-footer {
+  margin-top: 65px;
+}
+.postcard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--peach);
+  border: 8px solid var(--surface);
+  outline: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.postcard-copy {
+  padding: 44px;
+  position: relative;
+}
+.postcard-greeting {
+  font-family: var(--font-serif), serif;
+  font-style: italic;
+  font-size: 36px;
+  line-height: 1.2;
+  margin-top: 25px;
+}
+.postcard h2 {
+  font-size: 100px;
+  letter-spacing: -8px;
+  margin-bottom: 25px;
+}
+.postmark {
+  display: block;
+  margin-top: 30px;
+  letter-spacing: 3px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.postcard-image {
+  background-size: cover;
+  background-position: center;
+  min-height: 320px;
+}
+.footer-bottom {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 30px;
+  padding: 50px 0;
+  > div > a:not(.brand) {
+    display: block;
+    margin: 9px 0;
+    font-size: 12px;
+    color: var(--muted);
+    &:hover {
+      color: var(--purple);
+    }
+  }
+}
+.footer-legal {
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 10px;
+  color: var(--muted);
+}
+@media (max-width: 1100px) {
+  .main-nav {
+    gap: 15px;
+  }
+  .header-inner {
+    width: calc(100% - 32px);
+    gap: 18px;
+  }
+  .header-actions {
+    gap: 10px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+}
+@media (max-width: 900px) {
+  .menu-toggle {
+    display: flex;
+  }
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 75px;
+    left: 0;
+    right: 0;
+    padding: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    &.is-open {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    a {
+      padding: 12px;
+      &::after {
+        bottom: 0;
+      }
+    }
+  }
+  .header-inner {
+    height: 75px;
+  }
+  .postcard-copy {
+    padding: 28px;
+  }
+  .postcard h2 {
+    font-size: 72px;
+  }
+  .footer-bottom {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .header-actions {
+    gap: 6px;
+  }
+  .sign-in {
+    display: none;
+  }
+  .header-actions > .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+  .header-actions .button {
+    padding: 9px 12px;
+    font-size: 10px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .brand-mark {
+    width: 29px;
+    height: 29px;
+    margin-right: 5px;
+  }
+  .header-inner {
+    gap: 10px;
+  }
+  .postcard {
+    grid-template-columns: 1fr;
+  }
+  .postcard-image {
+    min-height: 220px;
+  }
+  .postcard-copy .eyebrow {
+    max-width: 230px;
+  }
+  .footer-bottom {
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 15px;
+    > div:first-child {
+      grid-column: 1/-1;
+    }
+  }
+  .footer-legal {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

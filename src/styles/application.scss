@@ -1,0 +1,41 @@
+@use 'tokens';
+@use 'shell';
+@use 'travel';
+@use 'workspace';
+
+.header-placeholder {
+  height: 86px;
+}
+
+.modal {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+}
+@media (hover: none) {
+  html {
+    scroll-behavior: auto;
+  }
+  .button:hover {
+    transform: none;
+  }
+}
+
+// Nested grids must shrink below their navigation's intrinsic width on phones.
+.search-workspace > *,
+.account-layout > * {
+  min-width: 0;
+}
+.step-sidebar nav,
+.account-sidebar nav {
+  max-width: 100%;
+}
+
+.main-nav .mobile-account-link {
+  display: none;
+}
+@media (max-width: 900px) {
+  .main-nav .mobile-account-link {
+    display: flex;
+  }
+}

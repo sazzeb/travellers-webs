@@ -1,0 +1,153 @@
+.design-viewport {
+  position: relative;
+  margin-inline: auto;
+  isolation: isolate;
+}
+.design-canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: top left;
+}
+.design-layer {
+  position: absolute;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  font-kerning: normal;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inherit;
+    pointer-events: none;
+  }
+}
+.design-fill,
+.design-vector {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+.design-vector {
+  background-size: 100% 100%;
+}
+[data-design-name='Find your kind of trip.'] {
+  > .design-fill,
+  > [data-design-name='Left seam'] > .design-fill {
+    background-color: #1e423c !important;
+  }
+  > [data-design-name='Find your'],
+  > [data-design-name^='Find a place to stay,'] {
+    color: #fff !important;
+  }
+  > [data-design-name='kind of trip.'] {
+    color: #dbffad !important;
+  }
+  > [data-design-name^='Contour '] > .design-vector {
+    filter: brightness(0) invert(1);
+    opacity: 0.32;
+  }
+}
+.design-paper {
+  background-color: #fff;
+}
+.design-paper,
+[data-design-name='Check out the accommodations'] > .design-fill,
+[data-design-name='Discover by interest'] > .design-fill {
+  box-shadow:
+    inset 0 8px 14px -10px rgb(49 37 60 / 27%),
+    inset 0 -8px 14px -10px rgb(49 37 60 / 27%),
+    inset 6px 0 12px -10px rgb(49 37 60 / 17%),
+    inset -6px 0 12px -10px rgb(49 37 60 / 17%);
+
+  // Taper the shadows along opposite edges, like a gently lifted sheet of paper.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      radial-gradient(ellipse 76% 19px at 28% 0%, rgb(59 41 76 / 12%), transparent 100%),
+      radial-gradient(ellipse 64% 13px at 76% 100%, rgb(59 41 76 / 9%), transparent 100%);
+  }
+}
+[data-design-name='Destination postcard · Lisbon'] > .design-fill,
+[data-design-name='Lisbon street photograph'] > .design-fill {
+  background-color: #fff !important; // Override the postcard's inline design fill.
+}
+.design-text-line {
+  position: absolute;
+  white-space: pre;
+}
+.design-dynamic-text {
+  white-space: pre-wrap;
+}
+.visitor-postcard-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-design-name='Destination postcard · Lisbon'] > [data-design-name='Greetings from'] {
+  color: #3b224a !important;
+}
+.design-action {
+  cursor: pointer;
+  touch-action: manipulation;
+  &:focus-visible {
+    outline: 2px solid #6234c8;
+    outline-offset: 3px;
+  }
+}
+.design-dialog {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  margin: auto;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  border: 0;
+  background: transparent;
+  overflow: auto;
+  &::backdrop {
+    background: var(--design-overlay-background, transparent);
+  }
+}
+.design-loading {
+  padding: 48px;
+  font-family: var(--font-manrope), sans-serif;
+}
+.design-error {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  background: #fff;
+  color: #a00;
+  padding: 12px;
+}
+body:has(.design-viewport),
+body:has(.design-loading) {
+  margin: 0;
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--design-transition-duration, 0s);
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

@@ -1,0 +1,25 @@
+.screen-library {
+  font-family: var(--font-manrope), sans-serif;
+  color: #201b23;
+  background: white;
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+  }
+  input,
+  select {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 12px;
+    min-width: 260px;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #6234c8;
+    outline-offset: 3px;
+  }
+}
