@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolveActions } from './expressions';
+import { linkNextFilterStep } from './filter-navigation';
 import { commitDesignTransition } from './transitions';
 import type { DesignAction, DesignLayer, DesignRuntime, DesignVariables } from './types';
 
@@ -33,7 +34,7 @@ export function fetchScreen(id: string): Promise<DesignLayer> {
       return new Response(
         response.body.pipeThrough(new DecompressionStream('gzip')),
       ).json() as Promise<DesignLayer>;
-    }).then(addSearchFooter);
+    }).then(linkNextFilterStep).then(addSearchFooter);
     cache.set(id, result);
     if (cache.size > 64) cache.delete(cache.keys().next().value!);
     result.catch(() => cache.delete(id));

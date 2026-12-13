@@ -4,7 +4,7 @@ import { verifiedSession } from '@/features/auth/platform-session';
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const pathname = '/' + path.join('/');
-  const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations').split(',').map(route => route.trim());
+  const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations,GET /api/v1/trips/search/options,POST /api/v1/trips/search').split(',').map(route => route.trim());
   const failure = (status: number, error: string) =>
     Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 

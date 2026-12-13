@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { DesignLayer } from './design-layer';
+import { TripResults } from './trip-results';
+import { canSearch } from './trip-brief';
 import { useDesignPrototype } from './use-design-prototype';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 import './design-prototype.scss';
@@ -98,6 +100,7 @@ export function DesignPrototype({
   const { screen: currentScreen, execute } = prototype;
   const scale = useCanvasScale(prototype.screen?.style.width ?? 1440);
   const opened = useRef(false);
+  const [search, setSearch] = useState<{screen:Layer; variables:DesignVariables} | null>(null);
   useEffect(() => {
     if (initialOverlay && currentScreen && !opened.current) {
       opened.current = true;
@@ -137,6 +140,8 @@ export function DesignPrototype({
             layer={form ? { ...screen, children: screen.children?.filter(child => child !== form) } : screen}
             variables={prototype.variables}
             onAction={prototype.execute}
+            onSearch={() => setSearch({screen, variables:prototype.variables})}
+            searchReady={canSearch(screen, prototype.variables)}
             suppressTimers={prototype.reviewMode}
             root
           />
@@ -153,6 +158,7 @@ export function DesignPrototype({
           suppressTimers={prototype.reviewMode}
         />
       ))}
+      {search && <TripResults {...search} close={() => setSearch(null)} />}
     </>
   );
 }

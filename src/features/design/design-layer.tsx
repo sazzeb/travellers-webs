@@ -4,6 +4,8 @@ import { memo, useEffect } from 'react';
 import type { CSSProperties } from 'react';
 import { evaluateExpression } from './expressions';
 import { TripDates } from './trip-dates';
+import { TripBudget } from './trip-budget';
+import { FilterStepField } from './filter-step-field';
 import { TripBrief } from './trip-brief';
 import { partyFieldDisabled } from './travel-party';
 import { OriginPicker } from './origin-picker';
@@ -17,6 +19,9 @@ interface LayerProps {
   root?: boolean;
   suppressTimers?: boolean;
   disabled?: boolean;
+  filterOption?: boolean;
+  onSearch?: () => void;
+  searchReady?: boolean;
 }
 
 export const DesignLayer = memo(function DesignLayer({
@@ -26,6 +31,9 @@ export const DesignLayer = memo(function DesignLayer({
   root,
   suppressTimers,
   disabled,
+  filterOption,
+  onSearch,
+  searchReady,
 }: LayerProps) {
   const click = layer.interactions?.find((item) => item.event === 'ON_CLICK');
   const timer = layer.interactions?.find((item) => item.event === 'AFTER_TIMEOUT');
@@ -43,7 +51,10 @@ export const DesignLayer = memo(function DesignLayer({
   const textBinding = layer.bindings?.find((binding) => binding.field === 'TEXT_DATA');
   const text = textBinding ? String(evaluateExpression(textBinding.value, variables)) : layer.text;
   const changed = text !== layer.text;
+  const searchButton = onSearch && layer.children?.some(child => /^Review trip(?:\s*→)?$/i.test(child.text ?? ''));
   const style: CSSProperties = { ...layer.style };
+  const searchLocked = searchButton && !searchReady;
+  if (searchLocked) Object.assign(style, { filter: 'grayscale(1)', opacity: 0.5, cursor: 'not-allowed' });
   if (root) {
     style.position = 'relative';
     style.left = 0;
@@ -75,6 +86,9 @@ export const DesignLayer = memo(function DesignLayer({
     );
   }
   const partyControls = layer.name === 'Scrollable Travel party controls';
+  const filterControls = /^Scrollable .+ controls$/.test(layer.name) &&
+    !['Scrollable Origin & destination controls', 'Scrollable Dates & duration controls'].includes(layer.name);
+  const selection = filterOption ? layer.children?.find(child => child.name.startsWith('Selected · '))?.bindings?.find(binding => binding.field === 'VISIBLE') : undefined;
   let partyField = 'Party type';
   const content = (
     <>
@@ -102,7 +116,7 @@ export const DesignLayer = memo(function DesignLayer({
           style={{ backgroundImage: `url("${layer.vector}")` }}
         />
       )}
-      {text !== undefined &&
+      {onSearch && /^Review trip(?:\s*→)?$/i.test(text ?? '') ? <span className="design-dynamic-text">Search now</span> : text !== undefined &&
         (layer.lines?.length && !changed ? (
           layer.lines.map((line, index) => (
             <span
@@ -116,8 +130,23 @@ export const DesignLayer = memo(function DesignLayer({
         ) : (
           <span className="design-dynamic-text">{text}</span>
         ))}
-      {layer.children?.map((child) => {
+      {layer.children?.map((child, index, siblings) => {
+        if (layer.name === 'Budget & currency · Form') {
+          if (child.name === 'Scrollable Budget & currency controls') {
+            return <TripBudget key={child.key} variables={variables} onAction={onAction} />;
+          }
+          if (!['Actions divider', 'Back', 'Continue'].includes(child.name)) return null;
+        }
         if (partyControls && child.type === 'TEXT') partyField = child.name;
+        const fieldDisabled = partyControls && partyFieldDisabled(partyField, variables);
+        if (filterControls && child.name.startsWith('Field · ')) {
+          const options = [];
+          for (let next = index + 1; siblings[next]?.name.startsWith('Option · '); next++) {
+            options.push(siblings[next]);
+          }
+          if (options.length) return <FilterStepField key={child.key} field={child} options={options}
+            variables={variables} disabled={fieldDisabled} onAction={onAction} />;
+        }
         if (layer.name === 'Destination postcard · Lisbon' && child.name.startsWith('Ride a tram through Baixa')) {
           return <VisitorPostcardText key={child.key} layer={child} field="culture" />;
         }
@@ -142,9 +171,12 @@ export const DesignLayer = memo(function DesignLayer({
           <DesignLayer
             key={child.key}
             layer={child}
-              disabled={partyControls && partyFieldDisabled(partyField, variables)}
+            disabled={fieldDisabled}
+            filterOption={filterControls && child.name.startsWith('Option · ')}
             variables={variables}
             onAction={onAction}
+            onSearch={onSearch}
+            searchReady={searchReady}
             suppressTimers={suppressTimers}
           />
         );
@@ -157,16 +189,19 @@ export const DesignLayer = memo(function DesignLayer({
       data-design-id={layer.id}
       data-design-name={layer.name}
       inert={disabled || undefined}
-      aria-disabled={disabled || undefined}
+      aria-disabled={disabled || searchLocked || undefined}
+      title={searchLocked ? 'Select at least two options under Interests and needs to search.' : undefined}
+      aria-pressed={selection ? Boolean(evaluateExpression(selection.value, variables)) : undefined}
       style={style}
       role={click ? 'button' : undefined}
       tabIndex={click ? 0 : undefined}
-      aria-label={click ? text || layer.name : undefined}
+      aria-label={searchButton ? 'Search now' : click ? text || layer.name : undefined}
       onClick={
         click
           ? (event) => {
               event.stopPropagation();
-              onAction(click.actions);
+              if (searchLocked) return;
+              if (searchButton) onSearch(); else onAction(click.actions);
             }
           : undefined
       }
@@ -177,7 +212,8 @@ export const DesignLayer = memo(function DesignLayer({
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 event.stopPropagation();
-                onAction(click.actions);
+                if (searchLocked) return;
+                if (searchButton) onSearch(); else onAction(click.actions);
               }
             }
           : undefined
