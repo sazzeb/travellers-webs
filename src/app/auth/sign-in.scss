@@ -1,0 +1,188 @@
+.tw-login {
+  width: 475px;
+  margin: 46px 0 0 40px;
+  font:
+    500 16px/1.55 var(--font-manrope),
+    sans-serif;
+  color: #1e1924;
+  .kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    color: #6337b2;
+  }
+  h1,
+  h2 {
+    font-weight: 800;
+    letter-spacing: -0.055em;
+  }
+  h1 {
+    font-size: 52px;
+    line-height: 1.04;
+    margin: 19px 0 22px;
+  }
+  h1 em {
+    color: #6337b2;
+    font:
+      italic 59px/1.15 var(--font-serif),
+      serif;
+  }
+  h2 {
+    font-size: 42px;
+    line-height: 1.22;
+    margin: 12px 0;
+  }
+  p:not(.kicker) {
+    color: #51495a;
+  }
+  .choice {
+    width: 100%;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    font-size: 15px;
+    font-weight: 650;
+    margin-top: 11px;
+    cursor: pointer;
+  }
+  .choice b {
+    margin-left: auto;
+  }
+  .primary {
+    color: white;
+    background: #6337b2;
+    margin-top: 28px;
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 16px 0;
+    justify-content: center;
+    color: #51495a;
+    font-size: 13px;
+  }
+  .divider::before,
+  .divider::after {
+    content: '';
+    height: 1px;
+    background: #dad4de;
+    flex: 1;
+  }
+  .apple {
+    background: #1e1924;
+    color: white;
+  }
+  .apple-mark {
+    width: 20px;
+    height: 20px;
+    background: url('/design/assets/c87ce0aa48944fa02202d07c2735c6878fdde1ef.png') center/contain
+      no-repeat;
+  }
+  .provider,
+  input {
+    background: white;
+    color: #1e1924;
+    border: 1px solid #dad4de;
+  }
+  .link,
+  .back {
+    color: #6337b2;
+    font-weight: 700;
+    cursor: pointer;
+    margin: 16px 0;
+  }
+  hr {
+    margin: 20px 0 8px;
+    border-color: #dad4de;
+  }
+  form .back {
+    display: block;
+    margin: -40px 0 54px;
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 650;
+    margin-top: 28px;
+  }
+  input {
+    width: 100%;
+    height: 51px;
+    border-radius: 9px;
+    padding: 0 15px;
+    display: block;
+    margin-top: 6px;
+  }
+  :focus-visible,
+  .code-boxes:focus-within {
+    outline: 2px solid #6337b2;
+    outline-offset: 2px;
+  }
+  .code-boxes {
+    position: relative;
+    cursor: text;
+  }
+  .code-boxes span {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 9px;
+  }
+  .code-boxes i {
+    border: 1px solid #dad4de;
+    border-radius: 9px;
+    text-align: center;
+    font:
+      700 24px/60px var(--font-manrope),
+      sans-serif;
+  }
+  .code-boxes input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    height: 100%;
+    margin: 0;
+  }
+  .submit {
+    justify-content: center;
+    position: relative;
+  }
+  .submit b {
+    position: absolute;
+    right: 16px;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  small,
+  [role='alert'] {
+    color: #963439;
+  }
+}
+
+.tw-login {
+  fieldset {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .signup-form label {
+    margin-top: 12px;
+  }
+  .signup-form .back {
+    margin-bottom: 24px;
+  }
+  .auth-spinner {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgb(255 255 255 / 90%);
+    z-index: 2;
+  }
+}

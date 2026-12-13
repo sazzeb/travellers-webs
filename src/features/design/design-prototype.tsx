@@ -88,9 +88,11 @@ function PrototypeDialog({
 export function DesignPrototype({
   initialScreen = '7:996',
   initialOverlay,
+  accountForm,
 }: {
   initialScreen?: string;
   initialOverlay?: string;
+  accountForm?: React.ReactNode;
 }) {
   const prototype = useDesignPrototype(initialScreen);
   const { screen: currentScreen, execute } = prototype;
@@ -109,6 +111,7 @@ export function DesignPrototype({
       </div>
     );
   const screen = prototype.screen;
+  const form = accountForm && screen.children?.find(child => child.name === 'Account form · Sign-in options');
   return (
     <>
       {prototype.error && (
@@ -131,12 +134,13 @@ export function DesignPrototype({
           }}
         >
           <DesignLayer
-            layer={screen}
+            layer={form ? { ...screen, children: screen.children?.filter(child => child !== form) } : screen}
             variables={prototype.variables}
             onAction={prototype.execute}
             suppressTimers={prototype.reviewMode}
             root
           />
+          {form && <div className="design-layer" style={form.style}>{accountForm}</div>}
         </div>
       </div>
       {prototype.overlays.map((layer, index) => (

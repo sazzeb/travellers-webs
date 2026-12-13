@@ -38,7 +38,18 @@ export function fetchScreen(id: string): Promise<DesignLayer> {
     if (cache.size > 64) cache.delete(cache.keys().next().value!);
     result.catch(() => cache.delete(id));
   }
-  return result;
+  return result.then(async (screen) => {
+    if (/^(Light|Dark) · Sign-in options$/.test(screen.name) && location.pathname !== '/auth') {
+      location.assign('/auth');
+      throw new Error('Opening sign-in…');
+    }
+    if (screen.name.startsWith('Search Trip · ') || screen.name.endsWith(' · Protected · Search Trip')) {
+      const session = await fetch('/api/session', { cache: 'no-store' });
+      if (session.status === 401) location.replace('/auth?screen=' + encodeURIComponent(id));
+      if (!session.ok) throw new Error('Could not verify your sign-in.');
+    }
+    return screen;
+  });
 }
 
 export function useDesignPrototype(initialScreen: string) {
@@ -54,7 +65,7 @@ export function useDesignPrototype(initialScreen: string) {
 
   useEffect(() => {
     let disposed = false;
-    const parameter = new URLSearchParams(location.search).get('screen');
+    const parameter = location.pathname === '/auth' ? null : new URLSearchParams(location.search).get('screen');
     const review = new URLSearchParams(location.search).get('review') === '1';
     const id = parameter && /^\d+:\d+$/.test(parameter) ? parameter : initialScreen;
     Promise.all([
@@ -64,7 +75,7 @@ export function useDesignPrototype(initialScreen: string) {
       .then(([data, initial]) => {
         if (disposed) return;
         runtime.current = data;
-        currentVariables.current = { ...data.variables };
+        currentVariables.current = { ...data.variables, '61:5': '', '61:6': false, '61:7': false, '61:9': true, '7:206': '' };
         setVariables(currentVariables.current);
         setReviewMode(review);
         setScreen(initial);

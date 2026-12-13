@@ -3,6 +3,10 @@
 import { memo, useEffect } from 'react';
 import type { CSSProperties } from 'react';
 import { evaluateExpression } from './expressions';
+import { TripDates } from './trip-dates';
+import { TripBrief } from './trip-brief';
+import { partyFieldDisabled } from './travel-party';
+import { OriginPicker } from './origin-picker';
 import { VisitorPostcardText } from './visitor-postcard';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 
@@ -12,6 +16,7 @@ interface LayerProps {
   onAction: (actions: DesignAction[]) => void;
   root?: boolean;
   suppressTimers?: boolean;
+  disabled?: boolean;
 }
 
 export const DesignLayer = memo(function DesignLayer({
@@ -20,6 +25,7 @@ export const DesignLayer = memo(function DesignLayer({
   onAction,
   root,
   suppressTimers,
+  disabled,
 }: LayerProps) {
   const click = layer.interactions?.find((item) => item.event === 'ON_CLICK');
   const timer = layer.interactions?.find((item) => item.event === 'AFTER_TIMEOUT');
@@ -43,6 +49,33 @@ export const DesignLayer = memo(function DesignLayer({
     style.left = 0;
     style.top = 0;
   }
+  if (layer.name === 'Scrollable Dates & duration controls' &&
+      layer.children?.some(child => child.name === 'Departure date · Input')) {
+    return <TripDates style={style} variables={variables} onAction={onAction} />;
+  }
+
+  if (layer.name === "Leaving from · Input") {
+    return <OriginPicker style={style} variables={variables} onAction={onAction} />;
+  }
+
+  if (layer.name === "Selected choices · automatic vertical layout") {
+    return <TripBrief layer={layer} variables={variables} onAction={onAction} />;
+  }
+
+  const countryCode = /^country-map-([A-Z]{2})$/.exec(layer.name)?.[1];
+  if (countryCode) {
+    const flag = Array.from(countryCode, letter =>
+      String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65),
+    ).join('');
+    return (
+      <span aria-hidden="true" className="design-layer design-country-flag"
+        style={{ ...style, fontSize: layer.style.height }}>
+        {flag}
+      </span>
+    );
+  }
+  const partyControls = layer.name === 'Scrollable Travel party controls';
+  let partyField = 'Party type';
   const content = (
     <>
       {layer.fills?.map((fill, index) => {
@@ -84,6 +117,7 @@ export const DesignLayer = memo(function DesignLayer({
           <span className="design-dynamic-text">{text}</span>
         ))}
       {layer.children?.map((child) => {
+        if (partyControls && child.type === 'TEXT') partyField = child.name;
         if (layer.name === 'Destination postcard · Lisbon' && child.name.startsWith('Ride a tram through Baixa')) {
           return <VisitorPostcardText key={child.key} layer={child} field="culture" />;
         }
@@ -108,6 +142,7 @@ export const DesignLayer = memo(function DesignLayer({
           <DesignLayer
             key={child.key}
             layer={child}
+              disabled={partyControls && partyFieldDisabled(partyField, variables)}
             variables={variables}
             onAction={onAction}
             suppressTimers={suppressTimers}
@@ -121,6 +156,8 @@ export const DesignLayer = memo(function DesignLayer({
       className={`design-layer${click ? ' design-action' : ''}`}
       data-design-id={layer.id}
       data-design-name={layer.name}
+      inert={disabled || undefined}
+      aria-disabled={disabled || undefined}
       style={style}
       role={click ? 'button' : undefined}
       tabIndex={click ? 0 : undefined}

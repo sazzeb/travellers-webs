@@ -81,7 +81,7 @@ async function devicePlace() {
   );
 }
 
-async function locate() {
+export async function locate() {
   let permission: PermissionState | undefined;
   try {
     permission = (await navigator.permissions.query({ name: 'geolocation' })).state;

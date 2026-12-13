@@ -27,6 +27,13 @@
     pointer-events: none;
   }
 }
+.design-country-flag {
+  display: grid;
+  place-items: center;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  line-height: 1;
+  pointer-events: none;
+}
 .design-fill,
 .design-vector {
   position: absolute;
@@ -149,5 +156,91 @@ body:has(.design-loading) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
+  }
+}
+
+.origin-picker input, .origin-options {
+  background: white;
+  border: 1px solid #ded9df;
+  border-radius: 9px;
+  width: 100%;
+  color: #241d29;
+  font: 600 14px var(--font-manrope), sans-serif;
+}
+.origin-picker input { height: 100%; padding: 0 13px; }
+.origin-options { margin-top: 3px; padding: 5px; box-shadow: 0 2px 12px #241d2926; }
+.origin-options button { display: block; text-align: left; width: 100%; padding: 8px; }
+.origin-options button:hover, .origin-options button:focus-visible { background: #eee5f8; }
+.origin-options .origin-save {
+  background: #6337b2;
+  color: white;
+  border-radius: 6px;
+  &:enabled:hover, &:focus-visible { background: #502b94; }
+  &:disabled { background: #ede5f8; color: #655374; }
+}
+
+.grouped-trip-brief {
+  padding: 0 6px 8px 0;
+  color: white;
+  font: 500 13px/1.45 var(--font-manrope), sans-serif;
+  section + section { margin-top: 14px; }
+  h3 { background: #241038; padding: 8px 12px; border-radius: 8px; font-size: 15px; font-weight: 800; }
+  h4 { font-weight: 700; }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 6px;
+    margin: 0;
+    padding-left: 12px;
+    list-style: none;
+  }
+  .brief-line {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    overflow-wrap: anywhere;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  li.brief-line {
+    background: #fff;
+    color: #000;
+    box-shadow: 0 0 5px 1px rgb(0 0 0 / 16%);
+  }
+  .brief-subtitle { margin-left: 6px; min-height: 30px; background: #632eab; }
+  h3, h4, button { color: inherit; }
+  button { flex: none; width: 28px; height: 28px; font-size: 17px; }
+}
+
+.trip-date-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 20px; font: 600 14px var(--font-manrope), sans-serif; }
+.date-trigger { width: 100%; text-align: left; }
+.date-trigger span { display: block; margin: 6px 0 12px; border: 1px solid #bcb4c2; border-radius: 9px; padding: 11px 12px; background: white; color: #241d29; }
+.trip-month { padding: 8px; background: white; color: #241d29; }
+.trip-month header { display: flex; justify-content: space-between; align-items: center; }
+.trip-month header button { width: 36px; height: 36px; border-radius: 9px; background: #f2e9ff; color: #602bb6; }
+.month-grid { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; }
+.month-grid > * { display: grid; place-items: center; min-height: 34px; }
+.month-grid button:disabled { opacity: .36; }
+.month-grid .in-range { background: #f2e9ff; }
+.month-grid .endpoint { background: #7900ef; color: white; border-radius: 10px; }
+.trip-date-dialog { position: fixed; inset: 0; margin: auto; width: min(350px, 94vw); max-height: 94dvh; padding: 0; border: 0; border-radius: 6px; color: #241d29; background: white; }
+.trip-date-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.trip-date-dialog > header { display: grid; gap: 4px; padding: 22px; color: white; background: #7900ef; }
+.trip-date-dialog > header strong { font-size: 32px; }
+.trip-date-dialog .trip-month { padding: 18px; }
+.trip-date-dialog .month-grid > * { min-height: 40px; }
+.trip-date-dialog footer { display: flex; justify-content: flex-end; gap: 20px; padding: 20px; color: #602bb6; }
+
+[data-design-name='Scrollable Travel party controls'] {
+  > [inert] {
+    opacity: 0.45 !important;
+    filter: grayscale(1);
+  }
+  > [data-design-name^='Option · '] > [data-design-name^='Selected · '] {
+    > .design-fill { background-color: #6031b7 !important; }
+    .design-text-line, .design-dynamic-text { color: white; }
   }
 }
