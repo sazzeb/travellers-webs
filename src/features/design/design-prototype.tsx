@@ -91,10 +91,12 @@ export function DesignPrototype({
   initialScreen = '7:996',
   initialOverlay,
   accountForm,
+  accountControl,
 }: {
   initialScreen?: string;
   initialOverlay?: string;
   accountForm?: React.ReactNode;
+  accountControl?: React.ReactNode;
 }) {
   const prototype = useDesignPrototype(initialScreen);
   const { screen: currentScreen, execute } = prototype;
@@ -114,6 +116,7 @@ export function DesignPrototype({
       </div>
     );
   const screen = prototype.screen;
+  const accountSlot = accountControl && screen.children?.find(child => child.name === 'Account access');
   const form = accountForm && screen.children?.find(child => child.name === 'Account form · Sign-in options');
   return (
     <>
@@ -146,6 +149,7 @@ export function DesignPrototype({
             root
           />
           {form && <div className="design-layer" style={form.style}>{accountForm}</div>}
+          {accountSlot && <div className="design-layer signed-in-control" style={accountSlot.style}>{accountControl}</div>}
         </div>
       </div>
       {prototype.overlays.map((layer, index) => (

@@ -308,3 +308,13 @@ body:has(.design-loading) {
   dt { font-weight: 600; }
   dd { margin: 0 0 6px; overflow-wrap: anywhere; }
 }
+
+.design-canvas:has(> .signed-in-control) [data-design-name='Account access'],
+.design-canvas:has(> .signed-in-control) [data-design-name='Sign in'] {
+  display: none;
+}
+.signed-in-control {
+  display: grid;
+  place-items: center;
+  button { background: #6031b7; color: white; padding: 6px 10px; border-radius: 8px; }
+}

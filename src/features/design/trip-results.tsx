@@ -1,3 +1,7 @@
+import { useRouter } from 'next/navigation';
+import { saveResult } from '../recommendations/saved-result';
+import type { Recommendation } from '../recommendations/types';
+
 import { useEffect, useRef, useState } from 'react';
 import { findBrief, selectedGroups } from './trip-brief';
 import type { DesignLayer, DesignVariables } from './types';
@@ -37,17 +41,21 @@ function buildRequest(screen: DesignLayer, vars: DesignVariables, catalog: Filte
   const extra: string[] = [];
   for (const [title, fields] of Object.entries(selections)) {
     if (title === 'Destinations') continue;
-    const key = title === 'Activities' ? 'ACTIVITY_TIMES' : title.toUpperCase().replace(/[^A-Z]+/g, '_');
+    const key =
+      title === 'Activities' ? 'ACTIVITY_TIMES' : title.toUpperCase().replace(/[^A-Z]+/g, '_');
     for (const [field, values] of Object.entries(fields)) {
-      const accepted = values.filter(value => catalog[key]?.[field]?.includes(value));
+      const accepted = values.filter((value) => catalog[key]?.[field]?.includes(value));
       if (accepted.length) (filters[key] ??= {})[field] = accepted;
-      const rest = values.filter(value => !accepted.includes(value));
+      const rest = values.filter((value) => !accepted.includes(value));
       if (rest.length) extra.push(field + ': ' + rest.join(', '));
     }
   }
   return {
+    limit: 10,
+
     query: extra.join('; '),
     builder: {
+      departure_from: vars['61:6'] && typeof vars['61:5'] === 'string' ? vars['61:5'] : undefined,
       selections: filters,
       continents: [...continents],
       countries: [...countries],
@@ -61,13 +69,6 @@ function buildRequest(screen: DesignLayer, vars: DesignVariables, catalog: Filte
     },
   };
 }
-type Match = {
-  id: string;
-  destination: string;
-  country: string;
-  accommodation?: { name: string };
-  itinerary?: { day: number; morning: string; afternoon: string }[];
-};
 export function TripResults({
   screen,
   variables,
@@ -77,8 +78,10 @@ export function TripResults({
   variables: DesignVariables;
   close: () => void;
 }) {
+  const router = useRouter();
+
   const dialog = useRef<HTMLDialogElement>(null);
-  const [matches, setMatches] = useState<Match[]>();
+  const [matches, setMatches] = useState<Recommendation[]>();
   const [error, setError] = useState('');
   useEffect(() => {
     const element = dialog.current;
@@ -86,9 +89,16 @@ export function TripResults({
     const controller = new AbortController();
     async function search() {
       try {
-        const options = await fetch('/api/platform/api/v1/trips/search/options', {signal:controller.signal});
-        if (!options.ok) throw new Error(options.status === 401 ? 'Please sign in again to search.' : 'Search options are unavailable. Please try again.');
-        const {filters} = await options.json();
+        const options = await fetch('/api/platform/api/v1/trips/search/options', {
+          signal: controller.signal,
+        });
+        if (!options.ok)
+          throw new Error(
+            options.status === 401
+              ? 'Please sign in again to search.'
+              : 'Search options are unavailable. Please try again.',
+          );
+        const { filters } = await options.json();
         const body = JSON.stringify(buildRequest(screen, variables, filters));
         const res = await fetch('/api/platform/api/v1/trips/search', {
           method: 'POST',
@@ -104,6 +114,22 @@ export function TripResults({
           );
         const result = await res.json();
         if (!Array.isArray(result.recommendations)) throw new Error('Unexpected search response.');
+        if (controller.signal.aborted) return;
+        if (result.recommendations.length) {
+          try {
+            const id = saveResult(result.recommendations);
+            history.replaceState(
+              { ...history.state, tripFilterSnapshot: { screen: screen.id, variables } },
+              '',
+            );
+            router.push('/search/recommendations?result=' + id);
+            return;
+          } catch {
+            router.push('/search/recommendations');
+            return;
+          }
+        }
+
         setMatches(result.recommendations);
       } catch (cause) {
         if (!controller.signal.aborted)
@@ -115,7 +141,7 @@ export function TripResults({
       controller.abort();
       element?.close();
     };
-  }, [screen, variables]);
+  }, [screen, variables, router]);
   return (
     <dialog className="trip-results" ref={dialog} onCancel={close} aria-label="Trip search results">
       <h2>Trip search results</h2>
@@ -123,26 +149,6 @@ export function TripResults({
         <p role="alert">{error}</p>
       ) : !matches ? (
         <p role="status">Searching for trips…</p>
-      ) : matches.length ? (
-        <ul>
-          {matches.map((match) => (
-            <li key={match.id}>
-              {match.destination}, {match.country}
-              <details>
-                <summary>View trip details</summary>
-                {match.accommodation?.name && <p><strong>Stay:</strong> {match.accommodation.name}</p>}
-                {match.itinerary?.map(day => (
-                  <section key={day.day}>
-                    <h3>Day {day.day}</h3>
-                    <p>Morning: {day.morning}</p>
-                    <p>Afternoon: {day.afternoon}</p>
-                  </section>
-                ))}
-                {!match.accommodation?.name && !match.itinerary?.length && <p>No additional details available.</p>}
-              </details>
-            </li>
-          ))}
-        </ul>
       ) : (
         <p>No trips matched your selections.</p>
       )}

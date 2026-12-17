@@ -14,9 +14,10 @@ const links = [
   ['/esim', 'eSIM'],
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ authenticated }: { authenticated?: boolean } = {}) {
   const pathname = usePathname();
   const { state, update } = useTravel();
+  const signedIn = authenticated ?? Boolean(state.profile);
   const [open, setOpen] = useState(false);
   return (
     <header className="site-header">
@@ -42,10 +43,10 @@ export function SiteHeader() {
           ))}
           <Link
             className="mobile-account-link"
-            href={state.profile ? '/account' : '/auth'}
+            href={signedIn ? '/account' : '/auth'}
             onClick={() => setOpen(false)}
           >
-            {state.profile ? 'Your account' : 'Sign in'}
+            {signedIn ? 'Your account' : 'Sign in'}
           </Link>
         </nav>
         <div className="header-actions">
@@ -56,8 +57,8 @@ export function SiteHeader() {
           >
             <Icon name={state.theme === 'light' ? 'moon' : 'sun'} />
           </button>
-          <Link href={state.profile ? '/account' : '/auth'} className="sign-in">
-            {state.profile ? 'Account' : 'Sign in'}
+          <Link href={signedIn ? '/account' : '/auth'} className="sign-in">
+            {signedIn ? 'Account' : 'Sign in'}
           </Link>
           <Link href="/trips" className="button small">
             My trips <Icon name="arrow" size={16} />

@@ -98,6 +98,8 @@ export async function signOut() {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token },
       });
+  } catch {
+    // A platform outage must not keep this browser signed in.
   } finally {
     jar.delete(sessionKey);
   }

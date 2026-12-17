@@ -77,6 +77,11 @@ export function useDesignPrototype(initialScreen: string) {
         if (disposed) return;
         runtime.current = data;
         currentVariables.current = { ...data.variables, '61:5': '', '61:6': false, '61:7': false, '61:9': true, '7:206': '' };
+        const snapshot = history.state?.tripFilterSnapshot;
+        if (location.pathname === "/search" && snapshot?.screen === initial.id) {
+          currentVariables.current = { ...currentVariables.current, ...snapshot.variables };
+        }
+
         setVariables(currentVariables.current);
         setReviewMode(review);
         setScreen(initial);

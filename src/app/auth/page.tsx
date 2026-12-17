@@ -1,12 +1,22 @@
+import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { verifiedSession } from '@/features/auth/platform-session';
 import { SignIn } from './sign-in';
-import { signOut } from './actions';
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ screen?: string; error?: string }> }) {
-  if (await verifiedSession()) return <section className="mx-auto my-16 grid max-w-sm gap-4">
-    <h1>You’re signed in</h1><a href="/search">Search trips</a>
-    <form action={signOut}><button>Sign out</button></form>
-  </section>;
-  const params = await searchParams;
-  return <SignIn screen={params.screen ?? ''} googleError={params.error === 'google'} />;
+type Props = { searchParams: Promise<{ screen?: string; error?: string }> };
+
+async function AuthEntry({ searchParams }: Props) {
+  const [token, params] = await Promise.all([verifiedSession(), searchParams]);
+  const screen =
+    typeof params.screen === 'string' && /^\d+:\d+$/.test(params.screen) ? params.screen : '';
+  if (token) redirect(screen ? '/search?screen=' + encodeURIComponent(screen) : '/search');
+  return <SignIn screen={screen} googleError={params.error === 'google'} />;
+}
+
+export default function Page(props: Props) {
+  return (
+    <Suspense fallback={<p role="status">Checking your session…</p>}>
+      <AuthEntry {...props} />
+    </Suspense>
+  );
 }

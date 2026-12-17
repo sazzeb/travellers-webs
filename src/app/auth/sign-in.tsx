@@ -126,10 +126,10 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
           {googleError && (
             <p role="alert">Google sign-in is unavailable. Try again or continue with email.</p>
           )}
-          <a className="choice apple" href="/prototype?screen=103%3A78">
+          <button className="choice apple" type="button" disabled title="Apple sign-in is not configured">
             <span aria-hidden="true" className="apple-mark" />
             Continue with Apple
-          </a>
+          </button>
           <a className="choice provider" href="/prototype?screen=103%3A77">
             <Icon name="shield" />
             Continue with a passkey
@@ -334,6 +334,11 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
               )
             )}
             {error && <p role="alert">{error}</p>}
+            {step === 'password' && (
+              <button type="button" className="link" onClick={() => show('email')}>
+                Forgot your password? Sign in with an email code
+              </button>
+            )}
             {notice && <p role="status">{notice}</p>}
           </fieldset>
           {pending && (
