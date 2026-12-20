@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { DesignLayer } from './design-layer';
-import { TripResults } from './trip-results';
 import { canSearch } from './trip-brief';
+import { submitTrip } from './trip-search-request';
+import { saveSearch } from '../recommendations/search-result';
 import { useDesignPrototype } from './use-design-prototype';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 import './design-prototype.scss';
@@ -99,10 +100,18 @@ export function DesignPrototype({
   accountControl?: React.ReactNode;
 }) {
   const prototype = useDesignPrototype(initialScreen);
+  const pending = useRef<AbortController | null>(null);
+  const [notice, setNotice] = useState('');
+  const [searching, setSearching] = useState(false);
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+    setSearching(false);
+    setNotice('');
+  }, [prototype.variables, prototype.screen]);
   const { screen: currentScreen, execute } = prototype;
   const scale = useCanvasScale(prototype.screen?.style.width ?? 1440);
   const opened = useRef(false);
-  const [search, setSearch] = useState<{screen:Layer; variables:DesignVariables} | null>(null);
   useEffect(() => {
     if (initialOverlay && currentScreen && !opened.current) {
       opened.current = true;
@@ -116,10 +125,42 @@ export function DesignPrototype({
       </div>
     );
   const screen = prototype.screen;
+  const search = async () => {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setSearching(true);
+    setNotice('Searching for trips…');
+    try {
+      const result = await submitTrip(screen, prototype.variables, controller.signal);
+      if (controller.signal.aborted) return;
+      const id = saveSearch(result);
+      history.replaceState({
+        ...history.state,
+        tripFilterSnapshot: { screen: screen.id, variables: prototype.variables },
+      }, '');
+      window.location.assign('/search/recommendations?result=' + id);
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setNotice(error instanceof Error ? error.message : 'Trip search failed.');
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        setSearching(false);
+      }
+    }
+  }
   const accountSlot = accountControl && screen.children?.find(child => child.name === 'Account access');
   const form = accountForm && screen.children?.find(child => child.name === 'Account form · Sign-in options');
   return (
     <>
+      {notice && <div className="design-error trip-search-notice" role="status">
+        {notice}
+        <button type="button" onClick={() => {
+          pending.current?.abort();
+          setNotice('');
+        }}>{searching ? 'Cancel' : 'Dismiss'}</button>
+      </div>}
       {prototype.error && (
         <div className="design-error" role="alert">
           {prototype.error}
@@ -143,8 +184,8 @@ export function DesignPrototype({
             layer={form ? { ...screen, children: screen.children?.filter(child => child !== form) } : screen}
             variables={prototype.variables}
             onAction={prototype.execute}
-            onSearch={() => setSearch({screen, variables:prototype.variables})}
-            searchReady={canSearch(screen, prototype.variables)}
+            onSearch={search}
+            searchReady={!searching && canSearch(screen, prototype.variables)}
             suppressTimers={prototype.reviewMode}
             root
           />
@@ -162,7 +203,6 @@ export function DesignPrototype({
           suppressTimers={prototype.reviewMode}
         />
       ))}
-      {search && <TripResults {...search} close={() => setSearch(null)} />}
     </>
   );
 }

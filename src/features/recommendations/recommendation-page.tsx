@@ -1,19 +1,11 @@
 'use client';
-import dynamic from 'next/dynamic';
-import { useState } from 'react';
-import { locationOf, type Recommendation, type FlightLeg, type Route } from './types';
-import './recommendation.scss';
+import { useEffect, useRef, useState } from 'react';
+import { type Recommendation, type FlightLeg, type Route } from './types';
+import { Icon } from '@/components/ui/icon';
+import { TripComparison } from './trip-comparison';
 import { AccommodationStay } from './accommodation-stay';
 import { DailyItinerary } from './daily-itinerary';
 
-const Atlas = dynamic(() => import('./recommendation-map'), {
-  ssr: false,
-  loading: () => (
-    <div className="rec-map" role="status">
-      Loading map…
-    </div>
-  ),
-});
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -46,7 +38,7 @@ function Flight({ route, destination }: { route?: Route; destination: string }) 
     <div className="rec-ticket">
       <div className="rec-route">
         <strong>{route?.origin_airport || route?.from || 'Origin not specified'}</strong>
-        <span aria-hidden="true">✈</span>
+        <span aria-hidden="true">{estimated ? '✈' : '→'}</span>
         <strong>{route?.destination_airport || destination}</strong>
       </div>
       {offer?.outbound && <Leg label="Outbound" leg={offer.outbound} />}
@@ -58,7 +50,9 @@ function Flight({ route, destination }: { route?: Route; destination: string }) 
             ? 'Estimated round trip · ' +
               usd.format(route.round_trip_per_person_usd) +
               ' per person'
-            : 'No verified flight fare for this route.'}
+            : route?.group_round_trip_usd != null
+              ? route.mode + ' · estimated round trip ' + usd.format(route.group_round_trip_usd)
+              : 'No verified fare for this route.'}
       </p>
       {!offer && route?.outbound_date && (
         <p>
@@ -70,79 +64,136 @@ function Flight({ route, destination }: { route?: Route; destination: string }) 
   );
 }
 
+const missingLabels: Record<string, string> = {
+  rating_out_of_five: 'guest rating',
+  booking_url: 'booking link',
+  multiple_photos: 'full photo gallery',
+  room_types: 'room details',
+};
+
 export function RecommendationPage({
   matches,
   close,
+  alternative = false,
+  unverified = [],
+  notes = [],
 }: {
   matches: Recommendation[];
   close: () => void;
+  alternative?: boolean;
+  unverified?: string[];
+  notes?: string[];
 }) {
   const [selected, setSelected] = useState(0);
+  const [activeTab, setTab] = useState(0);
+  const dock = useRef<HTMLDivElement>(null);
+  const doc = () => dock.current?.ownerDocument;
+  const pages = ['stay', 'planner', 'xatlas', 'xcompare', 'xother'];
+  useEffect(() => {
+    const root = dock.current?.ownerDocument;
+    const win = root?.defaultView;
+    if (!win || !root) return;
+    const track = () => {
+      let tab = 0;
+      for (const [id, index] of [
+        ['planner', 1],
+        ['xdaily', 3],
+        ['xatlas', 2],
+        ['xcompare', 3],
+        ['xother', 4],
+      ] as const) {
+        const section = root.getElementById(id);
+        if (section && section.getBoundingClientRect().top <= 120) tab = index;
+      }
+      setTab(tab);
+    };
+    win.addEventListener('scroll', track, { passive: true });
+    return () => win.removeEventListener('scroll', track);
+  }, []);
+  function go(id: string) {
+    if (id === 'stay') {
+      doc()?.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
+      doc()?.getElementById('stay-name')?.focus({ preventScroll: true });
+    } else doc()?.getElementById(id)?.scrollIntoView();
+  }
   const match = matches[selected];
+  const count = matches.length + (matches.length === 1 ? ' trip' : ' trips');
+  const gaps = [
+    ...new Set([
+      ...unverified,
+      ...(match.unconfirmed_preferences ?? []),
+      ...Object.values(match.preference_review ?? {}).flat(),
+      ...(match.fit?.unmatched_interests ?? []),
+    ]),
+  ];
+  const missing = match.fit?.missing_stay_fields.map((key) => missingLabels[key] ?? key);
+  const confirmed = match.fit?.matched_interests ?? [];
+  const gapText = 'Preferences not confirmed: ' + gaps.join(', ') + '.';
+  const routes = match.costs?.routes;
+  const flying =
+    !routes?.length || routes.some((r) => r.mode === 'fly' || r.mode?.includes('flight'));
+  const transport = flying ? 'Flight information' : 'Getting there';
   return (
-    <article className="rec-page">
-      <header className="rec-nav">
-        <b>TravelWise</b>
-        <button onClick={close}>← Back to filters</button>
-      </header>
-      <div className="rec-body">
-        <div className="rec-heading">
-          <div>
-            <span className="rec-caption">
-              {selected === 0 ? 'Top recommendation' : 'Recommendation ' + (selected + 1)}
-            </span>
-            <h1>{match.destination}</h1>
-            <p>{match.country}</p>
-          </div>
-          <label>
-            Ranked stays
-            <select value={selected} onChange={(e) => setSelected(Number(e.target.value))}>
-              {matches.map((m, i) => (
-                <option key={m.id} value={i}>
-                  {i + 1}. {m.destination} · {m.accommodation?.name || m.country}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <section aria-label="Flight information">
-          <h2>Flight information</h2>
-          {match.costs?.routes?.length ? (
-            match.costs.routes.map((route, i) => (
-              <Flight key={i} route={route} destination={match.destination} />
-            ))
-          ) : (
-            <Flight destination={match.destination} />
-          )}
-        </section>
-        <AccommodationStay key={match.id} match={match} />
-        <section id="recommended-stays-map" aria-label="Recommendation map" tabIndex={-1}>
-          <h2>Explore the recommended stays</h2>
-          <div className="rec-explore">
-            <ol aria-label="Ranked recommendations">
-              {matches.map((m, i) => (
-                <li key={m.id}>
-                  <button aria-pressed={i === selected} onClick={() => setSelected(i)}>
-                    <b>{i + 1}</b>
-                    <span>
-                      <strong>{m.accommodation?.name || m.destination}</strong>
-                      <small>
-                        {m.destination}, {m.country}
-                      </small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            {matches.some(locationOf) ? (
-              <Atlas matches={matches} selected={selected} onSelect={setSelected} />
-            ) : (
-              <p>Map coordinates unavailable for these stays.</p>
-            )}
-          </div>
-        </section>
-        <DailyItinerary key={"daily-" + match.id} match={match} matches={matches} />
+    <>
+      <div id="dock" ref={dock}>
+        {['Stay', 'Planner', 'Map', 'Charts', count].map((label, i) => (
+          <button key={label} aria-current={activeTab === i} onClick={() => go(pages[i])}>
+            <Icon name={['bed', 'calendar', 'map', 'chart', 'layers'][i]} />
+            {label}
+          </button>
+        ))}
       </div>
-    </article>
+      <AccommodationStay
+        key={match.id}
+        match={match}
+        matches={matches}
+        close={close}
+        alternative={alternative}
+        showBar={activeTab === 0}
+      >
+        {alternative && (
+          <details className="review">
+            <summary>No exact match · Check these details before booking</summary>
+            {!!gaps.length && <p>{gapText}</p>}
+            {!!missing?.length && <p>Not supplied: {missing.join(', ')}.</p>}
+            {!match.fit?.lodging_quote_matched && <p>No verified stay price for this trip.</p>}
+          </details>
+        )}
+        {!!confirmed.length && (
+          <p>
+            <b>Matches your interests · </b>
+            {confirmed.map((s) => s.replaceAll('_', ' ')).join(', ')}
+          </p>
+        )}
+        <div role="region" aria-label={transport}>
+          <details>
+            <summary>
+              {transport} · {routes?.[0]?.origin_airport || routes?.[0]?.from || 'Origin'} →{' '}
+              {match.destination}
+            </summary>
+            {routes?.length ? (
+              routes.map((route, i) => (
+                <Flight key={i} route={route} destination={match.destination} />
+              ))
+            ) : (
+              <Flight destination={match.destination} />
+            )}
+          </details>
+        </div>
+        <details>
+          <summary>Sources & planning assumptions</summary>
+          {[...new Set([...(match.flags ?? []), ...notes])].map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </details>
+      </AccommodationStay>
+      <DailyItinerary
+        key={'daily-' + match.id}
+        match={match}
+        matches={matches}
+        select={setSelected}
+      />
+      <TripComparison matches={matches} selected={selected} onSelect={setSelected} go={go} />
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { verifiedSession } from '@/features/auth/platform-session';
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const pathname = '/' + path.join('/');
-  const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations,GET /api/v1/trips/search/options,POST /api/v1/trips/search').split(',').map(route => route.trim());
+  const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations,GET /api/v1/trips/search/options,POST /api/v1/trips/search,POST /api/v1/trips/search/activities,POST /api/v1/trips/search/rooms').split(',').map(route => route.trim());
   const failure = (status: number, error: string) =>
     Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -16,9 +16,15 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   const base = process.env.PLATFORM_API_URL || (!production && 'http://127.0.0.1:8000');
   if (!base) return failure(503, 'Platform is not configured');
 
-  const timeout = AbortSignal.timeout(12000);
+  // Ranking stays and building multi-day itineraries can exceed the lookup deadline.
+  const isTripSearch = request.method === 'POST' && pathname === '/api/v1/trips/search';
+  const timeout = AbortSignal.timeout(isTripSearch ? 60_000 : 12_000);
   try {
-    if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== new URL(request.url).origin)
+    // Next can normalize a loopback URL to localhost. Compare with the browser's
+    // actual Host (including port), without trusting a forwarded host.
+    const incoming = new URL(request.url);
+    const host = request.headers.get('host') ?? incoming.host;
+    if (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== incoming.protocol + '//' + host)
       return failure(403, 'Invalid origin');
     const token = await verifiedSession();
     if (!token) return failure(401, 'Sign in to continue');
@@ -46,7 +52,8 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
     if (response.status === 204 || response.status === 205) return new Response(null, { status: response.status });
     return Response.json(await response.json(), { status: response.status, headers: { 'Cache-Control': 'no-store' } });
   } catch {
-    return failure(timeout.aborted ? 504 : 502, 'Platform is unavailable');
+    if (timeout.aborted) return failure(504, 'Platform request timed out');
+    return failure(502, 'Platform is unavailable');
   }
 }
 

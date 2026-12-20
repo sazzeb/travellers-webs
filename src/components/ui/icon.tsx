@@ -1,6 +1,14 @@
 import type { CSSProperties } from 'react';
 
 const paths: Record<string, string> = {
+  share: 'M12 15V2m-4 4 4-4 4 4M5 11H3v10h18V11h-2',
+  bed: 'M3 17v3m18-3v3M3 11V5h18v6M12 5v6M2 17v-4q0-2 2-2h16q2 0 2 2v4Z',
+  map: 'm3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17m6-14v17',
+  chart: 'M3 3v18h18M6 14l5-6 4 4 6-8M6 18v-1m5 1v-5m5 5v-2m5 2v-8',
+  layers: 'm2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+  grid: 'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',
+  list: 'M3 5h.1M8 5h13M3 12h.1M8 12h13M3 19h.1M8 19h13',
+  star: 'm12 2 3 6.5 7 .9-5.2 5 .9 7-5.7-3.3-5.7 3.3.9-7-5.2-5 7-.9Z',
   arrow: 'M5 12h14m-6-6 6 6-6 6',
   compass: 'm16 8-3 5-5 3 3-5 5-3M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20',
   search: 'm21 21-5-5M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15',

@@ -1,10 +1,12 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { Icon } from '@/components/ui/icon';
 
 export function AccommodationPhoto({ name, photos }: { name?: string; photos?: string[] }) {
   const [failed, setFailed] = useState<string[]>([]);
   const [active, setActive] = useState<string>();
+  const [slide, setSlide] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const sources = [
     ...new Set(
@@ -15,43 +17,63 @@ export function AccommodationPhoto({ name, photos }: { name?: string; photos?: s
       }),
     ),
   ].filter((url) => !failed.includes(url));
-  const preview = sources.slice(0, 5);
   const current = Math.max(0, sources.indexOf(active ?? ''));
+  const preview = Math.min(sources.length, 5);
   function failedPhoto(url: string) {
     if (sources.length === 1 && dialog.current?.open) dialog.current.close();
     setFailed((previous) => [...previous, url]);
   }
+  function open(url: string) {
+    setActive(url);
+    dialog.current?.showModal();
+  }
   if (!sources.length)
     return (
-      <figure className="stay-gallery stay-illustration">
+      <figure className="gallery stay-illustration" id="gallery">
         <img src="/images/stay.jpg" alt="Illustrative accommodation photo" />
         <figcaption>Illustrative photo · not the listed property</figcaption>
       </figure>
     );
+  const visible = Math.min(slide, sources.length - 1);
   return (
     <>
-      <div className="stay-gallery" data-count={preview.length} aria-label="Property photos">
-        {preview.map((url, index) => (
+      <div
+        className="gallery stay-gallery"
+        id="gallery"
+        data-count={preview}
+        aria-label="Property photos"
+        onScroll={(e) =>
+          setSlide(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth || 1)))
+        }
+      >
+        {sources.map((url, index) => (
           <button
             key={url}
             type="button"
-            aria-label={`View photo ${index + 1} of ${sources.length}`}
-            onClick={() => {
-              setActive(url);
-              dialog.current?.showModal();
-            }}
+            aria-label={'View photo ' + (index + 1) + ' of ' + sources.length}
+            onClick={() => open(url)}
           >
             <img
               src={url}
-              alt={`${name || 'Accommodation'}, photo ${index + 1}`}
+              alt={(name || 'Accommodation') + ', photo ' + (index + 1)}
               onError={() => failedPhoto(url)}
             />
-            {index === preview.length - 1 && (
-              <span>
-                {sources.length} {sources.length === 1 ? 'photo' : 'photos'}
+            {index === preview - 1 && (
+              <span className="flex photos">
+                <Icon name="grid" />
+                {sources.length === 1 ? 'View photo' : 'All ' + sources.length + ' photos'}
               </span>
             )}
           </button>
+        ))}
+      </div>
+      <button id="photoCount" onClick={() => open(sources[visible])}>
+        <Icon name="grid" />
+        {visible + 1} / {sources.length}
+      </button>
+      <div id="thumbs">
+        {sources.map((url, i) => (
+          <i key={url} className={i === visible ? 'lit' : ''} />
         ))}
       </div>
       <dialog
@@ -60,18 +82,18 @@ export function AccommodationPhoto({ name, photos }: { name?: string; photos?: s
         onClose={() => setActive(undefined)}
         aria-label="Property photo viewer"
       >
-        {active ? (
+        {active && (
           <>
-            <header>
+            <div className="row">
               <strong>{name || 'Property photos'}</strong>
               <button onClick={() => dialog.current?.close()}>Close</button>
-            </header>
+            </div>
             <img
               src={sources[current]}
-              alt={`Property photo ${current + 1}`}
+              alt={'Property photo ' + (current + 1)}
               onError={() => failedPhoto(sources[current])}
             />
-            <footer>
+            <div className="row">
               <button disabled={!current} onClick={() => setActive(sources[current - 1])}>
                 Previous
               </button>
@@ -84,9 +106,9 @@ export function AccommodationPhoto({ name, photos }: { name?: string; photos?: s
               >
                 Next
               </button>
-            </footer>
+            </div>
           </>
-        ) : null}
+        )}
       </dialog>
     </>
   );

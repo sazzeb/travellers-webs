@@ -1,0 +1,153 @@
+import { findBrief, selectedGroups } from './trip-brief';
+import type { DesignLayer, DesignVariables } from './types';
+import { validateResult } from '../recommendations/search-result';
+
+const endpoint = '/api/platform/api/v1/trips/search';
+const continents: Record<string, string> = {
+  Africa: 'AF',
+  Asia: 'AS',
+  Europe: 'EU',
+  Oceania: 'OC',
+  Antarctica: 'AN',
+  'North America': 'NA',
+  'South America': 'SA',
+};
+type Filters = Record<string, Record<string, string[]>>;
+type Options = { filters: Filters; countries: { code: string; name: string }[] };
+
+export function searchRequest(screen: DesignLayer, vars: DesignVariables, options: Options) {
+  const brief = findBrief(screen);
+  if (!brief) throw new Error('Trip selections are unavailable.');
+  const selections: Filters = {};
+  const fields = new Map<string, string[]>();
+  const countries = new Set<string>();
+  const regions = new Set<string>();
+  for (const [title, sections] of selectedGroups(brief, vars)) {
+    const key =
+      title === 'Activities' ? 'ACTIVITY_TIMES' : title.toUpperCase().replace(/[^A-Z]+/g, '_');
+    for (const [field, group] of sections) {
+      if (title === 'Destinations') {
+        if (group.continent && continents[field]) regions.add(continents[field]);
+        for (const { row, label } of group.choices) {
+          const code =
+            row.children
+              ?.find((c) => c.name.startsWith('country-map-'))
+              ?.name.slice(-2)
+              .toUpperCase() ?? options.countries.find((c) => c.name === label)?.code;
+          if (!code) throw new Error('Unknown destination: ' + label);
+          countries.add(code);
+        }
+        continue;
+      }
+      for (const { label } of group.choices) {
+        if (options.filters[key]?.[field]?.includes(label)) {
+          ((selections[key] ??= {})[field] ??= []).push(label);
+        } else {
+          const name = field || title;
+          fields.set(name, [...(fields.get(name) ?? []), label]);
+        }
+      }
+    }
+  }
+  function take(name: string) {
+    const value = fields.get(name)?.[0];
+    fields.delete(name);
+    return value;
+  }
+  function count(name: string) {
+    const raw = take(name);
+    if (!raw) return undefined;
+    const value = raw
+      .replace(/[$,]/g, '')
+      .trim()
+      .replace(/ (adults?|children|child|infants?|rooms?|days?|nights?)$/i, '');
+    if (!/^\d+$/.test(value)) {
+      fields.set(name, [raw]);
+      return undefined;
+    }
+    return Number(value);
+  }
+  const origin = take('Leaving from');
+  const airport = fields.get('Departure airports');
+  const iata = airport?.length === 1 && airport[0].match(/^([A-Z]{3})\b/)?.[1];
+  if (iata) fields.delete('Departure airports');
+  if (!iata && !origin) throw new Error('Enter a city or airport under Leaving from.');
+  const destination = take('Going to');
+  const country = options.countries.find(
+    (c) => c.name.toLowerCase() === destination?.toLowerCase(),
+  );
+  if (country) countries.add(country.code);
+  if (vars.departureISO) fields.delete('Departure date');
+  if (vars.returnISO) fields.delete('Return date');
+  const length = fields.get('Trip length')?.[0];
+  const days =
+    length && /^\d+ (days?|nights?)$/i.test(length)
+      ? Number.parseInt(take('Trip length')!, 10) + (/night/i.test(length) ? 1 : 0)
+      : undefined;
+  const nights =
+    vars['61:289'] && vars['61:293']
+      ? (Date.parse(String(vars.returnISO)) - Date.parse(String(vars.departureISO))) / 86400000
+      : days === undefined
+        ? undefined
+        : days - 1;
+  if (nights !== undefined) {
+    for (const name of ['Minimum nights', 'Maximum nights']) {
+      const raw = fields.get(name)?.[0];
+      const bound = count(name);
+      if (
+        raw &&
+        bound !== undefined &&
+        (name === 'Minimum nights' ? nights < bound : nights > bound)
+      )
+        throw new Error('Trip duration conflicts with ' + name.toLowerCase() + '.');
+    }
+  }
+  const ageField = 'Children’s ages at time of travel';
+  const ages = fields.get(ageField)?.map((value) => /^(\d+) years?$/.exec(value)?.[1]);
+  const children = count('Children') ?? 0;
+  const childAges = ages?.length === children && ages.every(Boolean) ? ages.map(Number) : undefined;
+  if (childAges) fields.delete(ageField);
+  const builder = {
+    departure_from: iata || origin,
+    city: take('Region, city or neighborhood') ?? (country ? undefined : destination),
+    continents: [...regions],
+    countries: [...countries],
+    selections,
+    days,
+    start_date: vars['61:289'] ? vars.departureISO : undefined,
+    end_date: vars['61:293'] ? vars.returnISO : undefined,
+    party: take('Party type'),
+    adults: count('Adults'),
+    rooms: count('Rooms'),
+    children: children + (count('Infants') ?? 0),
+    total_budget_usd: count('Maximum budget'),
+    include_alternatives: true,
+    exact_matches_only: true,
+    additional_preferences: Object.fromEntries(fields),
+  };
+  return { builder, constraints: childAges ? { child_ages: childAges } : undefined, limit: 10 };
+}
+
+async function read(response: Response) {
+  if (response.status === 504) throw new Error('Trip search timed out. Please try again.');
+  if (response.status === 401) throw new Error('Please sign in again to search.');
+  if (response.status === 422)
+    throw new Error('Check your departure, dates, party and budget selections.');
+  if (!response.ok) throw new Error('Trip search is unavailable. Please try again.');
+  return response.json();
+}
+
+export async function submitTrip(screen: DesignLayer, vars: DesignVariables, signal: AbortSignal) {
+  signal = AbortSignal.any([signal, AbortSignal.timeout(75000)]);
+  const options = await read(await fetch(endpoint + '/options', { signal }));
+  const body = JSON.stringify(searchRequest(screen, vars, options));
+  const result = await read(
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      signal,
+    }),
+  );
+  return validateResult(result);
+}

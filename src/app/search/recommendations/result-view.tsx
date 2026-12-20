@@ -1,31 +1,167 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { RecommendationPage } from '@/features/recommendations/recommendation-page';
-import { readResult } from '@/features/recommendations/saved-result';
-import type { Recommendation } from '@/features/recommendations/types';
-export function ResultView({ id }: { id: string }) {
-  const [matches, setMatches] = useState<Recommendation[]>();
+import { ExplorerFrame } from '@/features/recommendations/explorer-frame';
+import {
+  applyActivityUpdates,
+  applyRoomUpdates,
+  datedRoomLinks,
+  loadSearch,
+  pendingActivities,
+  persistActivityUpdates,
+  type TripResult,
+} from '@/features/recommendations/search-result';
+
+// A search snapshot lives only in the submitting tab, never in server HTML.
+const subscribe = () => () => {};
+const client = () => true;
+const server = () => false;
+
+export function ResultView() {
   const router = useRouter();
+  const id = useSearchParams().get('result');
+  const hydrated = useSyncExternalStore(subscribe, client, server);
+  const saved = useMemo(() => (hydrated ? loadSearch(id) : undefined), [hydrated, id]);
+  const [updated, setUpdated] = useState<{ id: string; result: TripResult }>();
+  const result = updated && updated.id === id ? updated.result : saved;
   useEffect(() => {
-    try {
-      setMatches(readResult(id));
-    } catch {
-      setMatches([]);
+    if (!saved || !id) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let roomTimer: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 120000;
+    let current = saved;
+    const trips = saved.recommendations.length ? saved.recommendations : (saved.alternatives ?? []);
+    let pendingRooms = trips
+      .filter((trip) => trip.accommodation?.details?.room_refresh_pending)
+      .slice(0, 10)
+      .map((trip) => trip.id);
+    const ids = trips
+      .filter((trip) => {
+        const details = trip.accommodation?.details;
+        if (details?.room_refresh_pending) return true;
+        const rooms = details?.room_options ?? details?.official_site?.rooms;
+        return rooms?.length
+          ? rooms.some((r) => (!r.rate && !r.rate_search) || (!r.image && !r.category_image))
+          : Boolean(trip.accommodation?.room_types?.length);
+      })
+      .slice(0, 10)
+      .map((trip) => trip.id);
+    const refreshRooms = (roomIds: string[], attempt: number) => {
+      if (!roomIds.length || controller.signal.aborted) return;
+      void fetch('/api/platform/api/v1/trips/search/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(roomIds),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      })
+        .then(async (response) => {
+          if (!response.ok) return;
+          const changes = await response.json();
+          if (controller.signal.aborted || !changes || !Object.keys(changes).length) return;
+          current = applyRoomUpdates(current, changes);
+          pendingRooms = pendingRooms.filter((hotelId) => !changes[hotelId]?.length);
+          setUpdated({ id, result: current });
+          persistActivityUpdates(id, current);
+        })
+        .catch(() => {
+          /* The saved listing is still usable offline. */
+        })
+        .finally(() => {
+          if (!controller.signal.aborted && pendingRooms.length && attempt < 4) {
+            roomTimer = setTimeout(() => refreshRooms(pendingRooms, attempt + 1), 8000);
+          }
+        });
+    };
+    refreshRooms(ids, 0);
+    async function refresh(searchId: string) {
+      const tokens = pendingActivities(current);
+      if (!tokens.length || controller.signal.aborted || Date.now() >= deadline) return;
+      try {
+        const response = await fetch('/api/platform/api/v1/trips/search/activities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tokens),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+        });
+        if (!response.ok) return;
+        const changes = await response.json();
+        if (controller.signal.aborted) return;
+        if (Object.keys(changes).length) {
+          current = applyActivityUpdates(current, changes);
+          setUpdated({ id: searchId, result: current });
+          persistActivityUpdates(searchId, current);
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      timer = setTimeout(() => refresh(searchId), 3000);
     }
-  }, [id]);
-  function back() {
-    if (matches?.length && history.length > 1) router.back();
-    else router.replace('/search');
-  }
-  if (!matches) return <p role="status">Loading recommendations…</p>;
-  if (!matches.length)
-    return (
-      <section className="container section">
-        <h1>Search results unavailable</h1>
-        <p>Run a new trip search to see your ranked stays.</p>
-        <a href="/search">Search trips</a>
-      </section>
+    void refresh(id);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      clearTimeout(roomTimer);
+    };
+  }, [saved, id]);
+  if (result === undefined) return <p role="status">Loading your trip…</p>;
+  const exact = Boolean(result?.recommendations.length);
+  const matches =
+    result &&
+    (exact ? result.recommendations : result.alternatives)?.map((trip) =>
+      datedRoomLinks(trip, result.builder.children),
     );
-  return <RecommendationPage matches={matches} close={back} />;
+  const unverified = Object.entries(result?.builder.additional_preferences ?? {}).map(
+    ([name, values]) => name + ': ' + values.join(', '),
+  );
+  const close = () => {
+    if (
+      document.referrer &&
+      new URL(document.referrer).origin === location.origin &&
+      new URL(document.referrer).pathname === '/search'
+    )
+      history.back();
+    else router.push('/search');
+  };
+  if (!matches?.length)
+    return (
+      <article className="container section">
+        <div>
+          <span className="eyebrow">TravelWise · Search Trip</span>
+          <h1>{result ? 'No matching stays' : 'Start a new search'}</h1>
+          <p>
+            {result
+              ? (result.no_match_reason ??
+                'No stays met your requirements with enough information to plan a visit. Try another destination or adjust your filters.')
+              : 'This search is unavailable in this tab.'}
+          </p>
+          {unverified.length > 0 && <p>Not verified: {unverified.join('; ')}</p>}
+          {result?.notes?.length ? (
+            <details>
+              <summary>Search details</summary>
+              {result.notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </details>
+          ) : null}
+          <button className="button" onClick={close}>
+            Back to filters
+          </button>
+        </div>
+      </article>
+    );
+  return (
+    <ExplorerFrame>
+      <RecommendationPage
+        key={id}
+        matches={matches}
+        close={close}
+        alternative={!exact}
+        unverified={unverified}
+        notes={result?.notes}
+      />
+    </ExplorerFrame>
+  );
 }

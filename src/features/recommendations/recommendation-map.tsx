@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Map, Marker, NavigationControl, LngLatBounds, setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { locationOf, type Recommendation } from './types';
+
+const duration = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850);
 
 export default function RecommendationMap({
   matches,
@@ -17,20 +18,19 @@ export default function RecommendationMap({
   const instance = useRef<Map | null>(null);
   const bounds = useRef(new LngLatBounds());
   const [error, setError] = useState(false);
-  const duration = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850);
-  function overview(animate: boolean) {
+  const overview = useCallback((animate: boolean) => {
     if (!bounds.current.isEmpty())
       instance.current?.fitBounds(bounds.current, {
         padding: 50,
         maxZoom: 13,
         duration: animate ? duration() : 0,
       });
-  }
+  }, []);
   useEffect(() => {
     if (!container.current) return;
     let map: Map;
     try {
-      setWorkerUrl("/map-assets/worker.mjs");
+      setWorkerUrl('/map-assets/worker.mjs');
 
       map = new Map({
         container: container.current,
@@ -52,8 +52,8 @@ export default function RecommendationMap({
         },
       });
     } catch {
-      setError(true);
-      return;
+      const frame = requestAnimationFrame(() => setError(true));
+      return () => cancelAnimationFrame(frame);
     }
     instance.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
@@ -67,7 +67,7 @@ export default function RecommendationMap({
       const point = locationOf(match);
       if (!point) return;
       bounds.current.extend(point);
-      const pin = document.createElement('button');
+      const pin = container.current!.ownerDocument.createElement('button');
       pin.className = 'rec-pin';
       pin.type = 'button';
       pin.textContent = String(index + 1);
@@ -83,9 +83,14 @@ export default function RecommendationMap({
       instance.current = null;
       map.remove();
     };
-  }, [matches, onSelect]);
+  }, [matches, onSelect, overview]);
   const previous = useRef(selected);
   useEffect(() => {
+    container.current
+      ?.querySelectorAll('.rec-pin')
+      .forEach((pin) =>
+        pin.setAttribute('aria-pressed', String(pin.textContent === String(selected + 1))),
+      );
     if (previous.current === selected) return;
     previous.current = selected;
     const point = locationOf(matches[selected]);
@@ -95,7 +100,7 @@ export default function RecommendationMap({
     <div className="rec-atlas">
       <div className="rec-map" ref={container} aria-label="Map of recommended stays" />
       <button className="rec-overview" type="button" onClick={() => overview(true)}>
-        Show all locations
+        Fit all
       </button>
       {error && (
         <p className="rec-map-status" role="status">

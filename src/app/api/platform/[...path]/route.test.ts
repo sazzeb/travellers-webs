@@ -1,0 +1,64 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { GET, POST } from './route';
+
+vi.mock('@/features/auth/platform-session', () => ({
+  verifiedSession: async () => 'test-session',
+}));
+
+const origin = 'http://localhost:3000';
+function searchRequest(method: 'GET' | 'POST') {
+  const path = ['api', 'v1', 'trips', 'search'];
+  if (method === 'GET') path.push('options');
+  const request = new Request(origin + '/api/platform/' + path.join('/'), {
+    method,
+    headers: { origin },
+    body: method === 'POST' ? '{}' : undefined,
+  });
+  return (method === 'POST' ? POST : GET)(request, { params: Promise.resolve({ path }) });
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it('allows longer itinerary searches without extending the options timeout', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
+  vi.stubGlobal('fetch', async () => Response.json({}));
+
+  expect((await searchRequest('POST')).status).toBe(200);
+  expect(timeout).toHaveBeenLastCalledWith(60_000);
+  expect((await searchRequest('GET')).status).toBe(200);
+  expect(timeout).toHaveBeenLastCalledWith(12_000);
+});
+
+it('returns a gateway timeout when the search deadline aborts the upstream request', async () => {
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+  vi.stubGlobal('fetch', async (_url: URL, init: RequestInit) => {
+    init.signal?.throwIfAborted();
+    return Response.json({});
+  });
+
+  const response = await searchRequest('POST');
+  expect(response.status).toBe(504);
+  expect(await response.json()).toEqual({ error: 'Platform request timed out' });
+});
+
+it('checks the actual host and port when Next normalizes loopback URLs', async () => {
+  const upstream = vi.fn(async () => Response.json({}));
+  vi.stubGlobal('fetch', upstream);
+  const path = ['api', 'v1', 'trips', 'search'];
+  const send = (source: string) =>
+    POST(
+      new Request(origin + '/api/platform/' + path.join('/'), {
+        method: 'POST',
+        headers: { host: '127.0.0.1:3000', origin: source },
+        body: '{}',
+      }),
+      { params: Promise.resolve({ path }) },
+    );
+  expect((await send('http://127.0.0.1:3000')).status).toBe(200);
+  expect((await send('http://127.0.0.1:3001')).status).toBe(403);
+  expect((await send('https://unrelated.example')).status).toBe(403);
+  expect(upstream).toHaveBeenCalledTimes(1);
+});
