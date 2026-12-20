@@ -177,12 +177,4 @@
   .signup-form .back {
     margin-bottom: 24px;
   }
-  .auth-spinner {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: rgb(255 255 255 / 90%);
-    z-index: 2;
-  }
 }

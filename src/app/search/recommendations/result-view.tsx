@@ -41,7 +41,7 @@ export function ResultView() {
     const ids = trips
       .filter((trip) => {
         const details = trip.accommodation?.details;
-        if (details?.room_refresh_pending) return true;
+        if (details?.room_refresh_pending || !trip.accommodation?.photos?.length) return true;
         const rooms = details?.room_options ?? details?.official_site?.rooms;
         return rooms?.length
           ? rooms.some((r) => (!r.rate && !r.rate_search) || (!r.image && !r.category_image))
@@ -51,7 +51,7 @@ export function ResultView() {
       .map((trip) => trip.id);
     const refreshRooms = (roomIds: string[], attempt: number) => {
       if (!roomIds.length || controller.signal.aborted) return;
-      void fetch('/api/platform/api/v1/trips/search/rooms', {
+      void fetch('/api/platform/api/v1/trips/search/rooms?include_details=true', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(roomIds),
@@ -62,7 +62,7 @@ export function ResultView() {
           const changes = await response.json();
           if (controller.signal.aborted || !changes || !Object.keys(changes).length) return;
           current = applyRoomUpdates(current, changes);
-          pendingRooms = pendingRooms.filter((hotelId) => !changes[hotelId]?.length);
+          pendingRooms = pendingRooms.filter((hotelId) => !changes[hotelId]);
           setUpdated({ id, result: current });
           persistActivityUpdates(id, current);
         })

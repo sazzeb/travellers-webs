@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { DesignLayer } from './design-layer';
-import { canSearch } from './trip-brief';
+import { findBrief, searchBlockReason, selectedGroups, singleCountry } from './trip-brief';
+import { destinationActions } from './destination-selection';
+import { DestinationPicker } from './destination-picker';
 import { submitTrip } from './trip-search-request';
 import { saveSearch } from '../recommendations/search-result';
 import { useDesignPrototype } from './use-design-prototype';
@@ -103,6 +105,12 @@ export function DesignPrototype({
   const pending = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState('');
   const [searching, setSearching] = useState(false);
+  const [destinationStep, setDestinationStep] = useState<DesignAction[] | null>(null);
+  useEffect(() => {
+    const closePicker = () => setDestinationStep(null);
+    window.addEventListener('popstate', closePicker);
+    return () => window.removeEventListener('popstate', closePicker);
+  }, []);
   useEffect(() => () => {
     pending.current?.abort();
     pending.current = null;
@@ -125,6 +133,9 @@ export function DesignPrototype({
       </div>
     );
   const screen = prototype.screen;
+  const brief = screen.children?.some(child => child.name === 'Origin & destination · Form')
+    ? findBrief(screen) : undefined;
+  const country = brief && singleCountry(selectedGroups(brief, prototype.variables));
   const search = async () => {
     if (pending.current) return;
     const controller = new AbortController();
@@ -185,7 +196,8 @@ export function DesignPrototype({
             variables={prototype.variables}
             onAction={prototype.execute}
             onSearch={search}
-            searchReady={!searching && canSearch(screen, prototype.variables)}
+            onContinue={country ? setDestinationStep : undefined}
+            searchBlocked={searching ? 'Searching for trips…' : searchBlockReason(screen, prototype.variables)}
             suppressTimers={prototype.reviewMode}
             root
           />
@@ -193,6 +205,17 @@ export function DesignPrototype({
           {accountSlot && <div className="design-layer signed-in-control" style={accountSlot.style}>{accountControl}</div>}
         </div>
       </div>
+      {country && destinationStep && <DestinationPicker
+        key={country.code}
+        country={country}
+        variables={prototype.variables}
+        dark={screen.name.includes(' · Dark · ')}
+        onClose={() => setDestinationStep(null)}
+        onConfirm={(region, cities, regionSymbol) => {
+          setDestinationStep(null);
+          execute([...destinationActions(country.code, region, cities, regionSymbol), ...destinationStep]);
+        }}
+      />}
       {prototype.overlays.map((layer, index) => (
         <PrototypeDialog
           key={`${index}-${layer.id}`}

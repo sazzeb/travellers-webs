@@ -21,7 +21,8 @@ interface LayerProps {
   disabled?: boolean;
   filterOption?: boolean;
   onSearch?: () => void;
-  searchReady?: boolean;
+  onContinue?: (actions: DesignAction[]) => void;
+  searchBlocked?: string;
 }
 
 export const DesignLayer = memo(function DesignLayer({
@@ -33,7 +34,8 @@ export const DesignLayer = memo(function DesignLayer({
   disabled,
   filterOption,
   onSearch,
-  searchReady,
+  onContinue,
+  searchBlocked,
 }: LayerProps) {
   const click = layer.interactions?.find((item) => item.event === 'ON_CLICK');
   const timer = layer.interactions?.find((item) => item.event === 'AFTER_TIMEOUT');
@@ -49,11 +51,15 @@ export const DesignLayer = memo(function DesignLayer({
   const visibility = layer.bindings?.find((binding) => binding.field === 'VISIBLE');
   if (visibility && !evaluateExpression(visibility.value, variables)) return null;
   const textBinding = layer.bindings?.find((binding) => binding.field === 'TEXT_DATA');
-  const text = textBinding ? String(evaluateExpression(textBinding.value, variables)) : layer.text;
+  let text = textBinding ? String(evaluateExpression(textBinding.value, variables)) : layer.text;
+  if (onSearch && text === 'Start with the basics or jump to a preference. Every step is optional.')
+    text = 'Required: origin & destination, dates & duration, travel party, accommodation and at least two interests.';
+  if (onSearch && text === 'Choose departure and return dates, or continue if your dates are open.')
+    text = 'Choose both departure and return dates before searching.';
   const changed = text !== layer.text;
   const searchButton = onSearch && layer.children?.some(child => /^Review trip(?:\s*→)?$/i.test(child.text ?? ''));
   const style: CSSProperties = { ...layer.style };
-  const searchLocked = searchButton && !searchReady;
+  const searchLocked = searchButton && !!searchBlocked;
   if (searchLocked) Object.assign(style, { filter: 'grayscale(1)', opacity: 0.5, cursor: 'not-allowed' });
   if (root) {
     style.position = 'relative';
@@ -174,13 +180,18 @@ export const DesignLayer = memo(function DesignLayer({
             disabled={fieldDisabled}
             filterOption={filterControls && child.name.startsWith('Option · ')}
             variables={variables}
-            onAction={onAction}
+            onAction={onContinue && layer.name === 'Origin & destination · Form' && child.name === 'Continue'
+              ? onContinue : onAction}
+            onContinue={onContinue}
             onSearch={onSearch}
-            searchReady={searchReady}
+            searchBlocked={searchBlocked}
             suppressTimers={suppressTimers}
           />
         );
       })}
+      {layer.name === 'Search rules · Form' && searchBlocked && (
+        <span id="trip-requirements" className="trip-requirements" role="status">{searchBlocked}</span>
+      )}
     </>
   );
   return (
@@ -190,7 +201,8 @@ export const DesignLayer = memo(function DesignLayer({
       data-design-name={layer.name}
       inert={disabled || undefined}
       aria-disabled={disabled || searchLocked || undefined}
-      title={searchLocked ? 'Select at least two options under Interests and needs to search.' : undefined}
+      title={searchLocked ? searchBlocked : undefined}
+      aria-describedby={searchLocked ? 'trip-requirements' : undefined}
       aria-pressed={selection ? Boolean(evaluateExpression(selection.value, variables)) : undefined}
       style={style}
       role={click ? 'button' : undefined}

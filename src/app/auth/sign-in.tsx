@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useTransition, type FormEvent } from 'react';
+import Link from 'next/link';
+import { trackGoogleNavigation } from '@/lib/request-progress';
 import { DesignPrototype } from '@/features/design/design-prototype';
 import { Icon } from '@/components/ui/icon';
 import { authenticate } from './actions';
@@ -62,15 +64,13 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
     setError('');
     setNotice('');
     start(async () => {
-      const [outcome] = await Promise.allSettled([
-        authenticate({ error: '', challenge }, data),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 6000)),
-      ] as const);
-      if (outcome.status === 'rejected') {
+      let result;
+      try {
+        result = await authenticate({ error: '', challenge }, data);
+      } catch {
         setError('Could not reach TravelWise. Please try again.');
         return;
       }
-      const result = outcome.value;
       if (result.destination) {
         window.location.assign(result.destination);
         return;
@@ -119,6 +119,10 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
           <a
             className="choice provider"
             href={'/api/auth/google?screen=' + encodeURIComponent(screen)}
+            onClick={(event) => {
+              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                trackGoogleNavigation();
+            }}
           >
             <GoogleIcon />
             Continue with Google
@@ -130,10 +134,10 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
             <span aria-hidden="true" className="apple-mark" />
             Continue with Apple
           </button>
-          <a className="choice provider" href="/prototype?screen=103%3A77">
+          <Link className="choice provider" href="/prototype?screen=103%3A77" prefetch={false}>
             <Icon name="shield" />
             Continue with a passkey
-          </a>
+          </Link>
           <button className="link" onClick={() => show('password')}>
             Sign in with a password
           </button>
@@ -341,11 +345,6 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
             )}
             {notice && <p role="status">{notice}</p>}
           </fieldset>
-          {pending && (
-            <div className="auth-spinner" role="status" aria-label="Processing request">
-              <img src="/travelwise-spinner.svg" alt="" width="96" height="96" />
-            </div>
-          )}
         </form>
       )}
     </section>

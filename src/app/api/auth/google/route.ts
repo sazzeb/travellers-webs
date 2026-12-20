@@ -72,6 +72,13 @@ export async function GET(request: Request) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nonce: flow.nonce, id_token }),
     });
+    // Only a short-lived completion timestamp; session and flow stay HttpOnly.
+    jar.set('tw_google_response', String(Date.now()), {
+      path: '/',
+      secure: production,
+      sameSite: 'lax',
+      maxAge: 5,
+    });
     if (!verified.ok) throw new Error();
     const session = await verified.json();
     if (!session.access_token) throw new Error();

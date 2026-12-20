@@ -1,4 +1,11 @@
-import { isDining, locationOf, type PublishedRoom, type Recommendation, type Visit } from './types';
+import {
+  isDining,
+  locationOf,
+  type HotelSite,
+  type PublishedRoom,
+  type Recommendation,
+  type Visit,
+} from './types';
 
 export type TripResult = {
   builder: {
@@ -64,34 +71,70 @@ type VenueUpdate = {
   price_tag?: Visit['price_tag'];
 };
 
+type StayUpdate = {
+  rooms: PublishedRoom[];
+  photos?: string[];
+  room_types?: string[];
+  amenities?: string[];
+  rating_out_of_five?: number | null;
+  booking_url?: string | null;
+  official_site?: HotelSite | null;
+  website_status?: string | null;
+};
+
 // A saved result can predate a website refresh. Join by property ID and exact
 // room identity so a late update cannot switch the traveler's selected room.
-export function applyRoomUpdates(result: TripResult, updates: Record<string, PublishedRoom[]>) {
+export function applyRoomUpdates(
+  result: TripResult,
+  updates: Record<string, PublishedRoom[] | StayUpdate>,
+) {
   function update(trip: Recommendation) {
     const hotel = trip.accommodation;
-    const rows = updates[trip.id];
-    if (!hotel || !Array.isArray(rows) || !rows.length) return trip;
+    const value = updates[trip.id];
+    const fresh = Array.isArray(value) ? { rooms: value } : value;
+    if (!hotel || !Array.isArray(fresh?.rooms)) return trip;
+    const rows = fresh.rooms;
     const previous = hotel.details?.room_options ?? hotel.details?.official_site?.rooms ?? [];
-    const remaining = new Map(rows.map((r) => [r.name, r]));
+    const identity = (r: PublishedRoom) => JSON.stringify([r.name, r.guests]);
+    const remaining = new Map(rows.map((r) => [identity(r), r]));
     const options = previous.map((room) => {
-      const fresh = remaining.get(room.name);
+      const fresh = remaining.get(identity(room));
       if (!fresh) return room;
-      remaining.delete(room.name);
+      remaining.delete(identity(room));
       return { ...room, ...fresh, rate: fresh.rate, image: fresh.image || room.image };
     });
+    const accommodation = {
+      ...hotel,
+      photos: [...new Set([...(hotel.photos ?? []), ...(fresh.photos ?? [])])],
+      amenities: [...new Set([...(hotel.amenities ?? []), ...(fresh.amenities ?? [])])],
+      room_types: [...new Set([...(hotel.room_types ?? []), ...(fresh.room_types ?? [])])],
+      rating_out_of_five: hotel.rating_out_of_five ?? fresh.rating_out_of_five ?? undefined,
+      booking_url: hotel.booking_url ?? fresh.booking_url ?? undefined,
+      details: {
+        ...hotel.details,
+        official_site: fresh.official_site ?? hotel.details?.official_site,
+        website_status:
+          fresh.website_status ??
+          (hotel.details?.room_refresh_pending && hotel.details.website_status === 'timed_out'
+            ? undefined
+            : hotel.details?.website_status),
+        room_refresh_pending: false,
+        room_options: [...options, ...remaining.values()],
+      },
+    };
+    const resolved = new Set([
+      accommodation.photos.length >= 2 && 'multiple_photos',
+      accommodation.room_types.length > 0 && 'room_types',
+      accommodation.amenities.length > 0 && 'amenities',
+      accommodation.rating_out_of_five != null && 'rating_out_of_five',
+      accommodation.booking_url && 'booking_url',
+    ]);
     return {
       ...trip,
-      accommodation: {
-        ...hotel,
-        details: {
-          ...hotel.details,
-          website_status:
-            hotel.details?.room_refresh_pending && hotel.details.website_status === 'timed_out'
-              ? undefined
-              : hotel.details?.website_status,
-          room_refresh_pending: false,
-          room_options: [...options, ...remaining.values()],
-        },
+      accommodation,
+      fit: trip.fit && {
+        ...trip.fit,
+        missing_stay_fields: trip.fit.missing_stay_fields.filter((field) => !resolved.has(field)),
       },
     };
   }

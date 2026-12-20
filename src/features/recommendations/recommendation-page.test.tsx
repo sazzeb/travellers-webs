@@ -11,6 +11,58 @@ import {
 
 vi.mock('next/dynamic', () => ({ default: () => () => <div>Map canvas</div> }));
 
+it('updates saved hotel facts without room rows and tries the next property photo on errors', () => {
+  const trip = {
+    id: 'austin',
+    destination: 'Austin',
+    country: 'US',
+    latitude: 30,
+    longitude: -97,
+    accommodation: {
+      name: 'Garden Hotel',
+      photos: ['https://hotel.example/old.jpg'],
+      details: { room_refresh_pending: true, website_status: 'timed_out' },
+    },
+    itinerary: [{ day: 1, stops: [] }],
+    costs: { total: 400, currency: 'USD' },
+  };
+  const saved = {
+    builder: { exact_matches_only: true as const },
+    recommendations: [],
+    alternatives: [trip, { ...trip, id: 'other' }],
+  };
+  const updated = applyRoomUpdates(saved, {
+    austin: {
+      rooms: [],
+      photos: ['https://hotel.example/new.jpg'],
+      amenities: ['Pool'],
+      rating_out_of_five: 4.5,
+      website_status: 'inspected',
+      booking_url: 'https://hotel.example/reserve',
+      official_site: {
+        sources: ['https://hotel.example/'],
+        checked_at: '2026-12-20',
+        rooms: [],
+        services: [],
+      },
+    },
+  });
+  const [hotel, other] = updated.alternatives!;
+  expect(other).toBe(saved.alternatives[1]);
+  expect(hotel.costs).toBe(trip.costs);
+  expect(hotel.accommodation).toMatchObject({
+    rating_out_of_five: 4.5,
+    amenities: ['Pool'],
+    booking_url: 'https://hotel.example/reserve',
+    details: { room_refresh_pending: false, website_status: 'inspected' },
+  });
+  render(<RecommendationPage matches={[hotel]} close={() => {}} />);
+  const thumbnail = document.querySelector('#xgrid .xcard img')!;
+  expect(thumbnail).toHaveAttribute('src', 'https://hotel.example/old.jpg');
+  fireEvent.error(thumbnail);
+  expect(thumbnail).toHaveAttribute('src', 'https://hotel.example/new.jpg');
+});
+
 it('interleaves optional meals with real stops and exposes usable dining links', () => {
   const itinerary = [
     {
@@ -48,8 +100,12 @@ it('interleaves optional meals with real stops and exposes usable dining links',
       ],
     },
     {
-      day: 2, stops: [], meal_searches: ['Breakfast'],
-      meal_contacts: { Breakfast: { name: 'Cafe', url: 'https://cafe.example/', check: ['Vegan'] } },
+      day: 2,
+      stops: [],
+      meal_searches: ['Breakfast'],
+      meal_contacts: {
+        Breakfast: { name: 'Cafe', url: 'https://cafe.example/', check: ['Vegan'] },
+      },
     },
   ];
   const result = {
@@ -100,7 +156,10 @@ it('interleaves optional meals with real stops and exposes usable dining links',
   expect(document.querySelector('#days .chosen')).toHaveTextContent('3 activities');
   expect(document.querySelector('#summary')).toHaveTextContent('Food & dining2');
   fireEvent.click(document.querySelectorAll('#days button')[1]);
-  expect(screen.getByRole('link', { name: /Ask Cafe/ })).toHaveAttribute('href', 'https://cafe.example/');
+  expect(screen.getByRole('link', { name: /Ask Cafe/ })).toHaveAttribute(
+    'href',
+    'https://cafe.example/',
+  );
   expect(document.querySelector('.meal-search')).toHaveTextContent('Unverified');
   expect(screen.getByRole('link', { name: /Find breakfast nearby/ })).toHaveAttribute(
     'href',

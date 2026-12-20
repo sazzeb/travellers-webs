@@ -6,13 +6,23 @@ vi.mock('@/features/auth/platform-session', () => ({
 }));
 
 const origin = 'http://localhost:3000';
-function searchRequest(method: 'GET' | 'POST') {
+const validTrip = {
+  builder: {
+    departure_from: 'DFW',
+    countries: ['US'],
+    start_date: '2027-05-02',
+    end_date: '2027-05-04',
+    party: 'Solo',
+    selections: { ACCOMMODATION: { 'Stay type': ['Hotel'] } },
+  },
+};
+function searchRequest(method: 'GET' | 'POST', payload: unknown = validTrip) {
   const path = ['api', 'v1', 'trips', 'search'];
   if (method === 'GET') path.push('options');
   const request = new Request(origin + '/api/platform/' + path.join('/'), {
     method,
     headers: { origin },
-    body: method === 'POST' ? '{}' : undefined,
+    body: method === 'POST' ? JSON.stringify(payload) : undefined,
   });
   return (method === 'POST' ? POST : GET)(request, { params: Promise.resolve({ path }) });
 }
@@ -20,6 +30,18 @@ function searchRequest(method: 'GET' | 'POST') {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('does not forward incomplete trip searches even if the form is bypassed', async () => {
+  const upstream = vi.fn();
+  vi.stubGlobal('fetch', upstream);
+  for (const key of Object.keys(validTrip.builder)) {
+    const response = await searchRequest('POST', {
+      builder: { ...validTrip.builder, [key]: undefined },
+    });
+    expect(response.status).toBe(422);
+  }
+  expect(upstream).not.toHaveBeenCalled();
 });
 
 it('allows longer itinerary searches without extending the options timeout', async () => {
@@ -53,7 +75,7 @@ it('checks the actual host and port when Next normalizes loopback URLs', async (
       new Request(origin + '/api/platform/' + path.join('/'), {
         method: 'POST',
         headers: { host: '127.0.0.1:3000', origin: source },
-        body: '{}',
+        body: JSON.stringify(validTrip),
       }),
       { params: Promise.resolve({ path }) },
     );

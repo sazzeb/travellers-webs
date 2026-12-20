@@ -1,0 +1,156 @@
+body:has(.destination-picker[open]) {
+  overflow: hidden;
+}
+
+.destination-picker {
+  --accent: #602bb6;
+  --tint: #f4eeff;
+  --line: #e6e1ec;
+  position: fixed;
+  inset: 0;
+  width: min(480px, 94vw);
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: white;
+  color: #21182d;
+  font:
+    600 15px/1.4 var(--font-manrope),
+    sans-serif;
+  box-shadow: 0 16px 64px #19063238;
+  &::backdrop {
+    background: #140b2366;
+  }
+  &[data-dark='true'] {
+    --accent: #ceb3ff;
+    --tint: #392852;
+    --line: #4c405d;
+    background: #20172b;
+    color: white;
+    color-scheme: dark;
+  }
+  .destination-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: 92dvh;
+    gap: 16px;
+    padding: clamp(16px, 4vw, 26px);
+  }
+  header,
+  footer,
+  .destination-options button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  button {
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  header p,
+  [role='alert'] button {
+    color: var(--accent);
+  }
+  header button {
+    font-size: 26px;
+    width: 36px;
+  }
+  h2 {
+    font-size: 23px;
+    font-weight: 800;
+  }
+  input,
+  .destination-options button {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: left;
+  }
+  input {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: inherit;
+  }
+  .city-selection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    button {
+      color: var(--accent);
+      border-radius: 16px;
+      padding: 6px 12px;
+      &[aria-pressed='true'] {
+        background: var(--tint);
+      }
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+  .destination-options {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    height: min(380px, 46dvh);
+    // Keep names aligned even when a place has no verified image.
+    button:not(:has(.destination-symbol)) {
+      padding-inline-start: calc(12px + 1.8em + 10px);
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: var(--tint);
+      color: var(--accent);
+    }
+    small {
+      flex: none;
+      font-size: 12px;
+      opacity: 0.75;
+    }
+    .destination-name {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    span[aria-hidden] {
+      color: var(--accent);
+      font-size: 18px;
+    }
+    .city-check {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid currentColor;
+      border-radius: 5px;
+      line-height: 1;
+    }
+    [aria-pressed='true'] .city-check {
+      background: #602bb6;
+      color: white;
+      border-color: #602bb6;
+    }
+  }
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    a {
+      font-size: 11px;
+      text-decoration: underline;
+      opacity: 0.8;
+    }
+    button:last-child {
+      border-radius: 30px;
+      background: #602bb6;
+      color: white;
+      padding: 12px 18px;
+    }
+  }
+}

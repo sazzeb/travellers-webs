@@ -1,10 +1,11 @@
 import { verifiedSession } from '@/features/auth/platform-session';
+import { missingTripBasics } from '@/features/design/trip-requirements';
 
 // Only expose explicitly configured method/path pairs from the platform API.
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const pathname = '/' + path.join('/');
-  const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations,GET /api/v1/trips/search/options,POST /api/v1/trips/search,POST /api/v1/trips/search/activities,POST /api/v1/trips/search/rooms').split(',').map(route => route.trim());
+  const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations,GET /api/v1/trips/search/options,GET /api/v1/trips/search/locations,POST /api/v1/trips/search,POST /api/v1/trips/search/activities,POST /api/v1/trips/search/rooms').split(',').map(route => route.trim());
   const failure = (status: number, error: string) =>
     Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -28,6 +29,17 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
       return failure(403, 'Invalid origin');
     const token = await verifiedSession();
     if (!token) return failure(401, 'Sign in to continue');
+    const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
+    if (isTripSearch) {
+      let payload;
+      try {
+        payload = JSON.parse(new TextDecoder().decode(body));
+      } catch {
+        return failure(400, 'Invalid trip search.');
+      }
+      const missing = missingTripBasics(payload?.builder ?? {});
+      if (missing.length) return failure(422, 'Still needed: ' + missing.join(', ') + '.');
+    }
     const target = new URL(base);
     if (!(production ? ['https:'] : ['http:', 'https:']).includes(target.protocol) ||
         target.username || target.password || target.search || target.hash) {
@@ -43,7 +55,7 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
     }
     const response = await fetch(target, {
       method: request.method, headers, cache: 'no-store', redirect: 'manual',
-      body: request.method === 'GET' ? undefined : await request.arrayBuffer(),
+      body,
       signal: AbortSignal.any([request.signal, timeout]),
     });
     if (!response.ok) {

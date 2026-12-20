@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Manrope, DM_Serif_Display } from 'next/font/google';
+import { RequestSpinner } from '@/components/ui/request-spinner';
 import './globals.css';
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' });
 const serif = DM_Serif_Display({
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${manrope.variable} ${serif.variable}`}>
       <body id="top">
+        <RequestSpinner />
         <main id="main-content">{children}</main>
       </body>
     </html>

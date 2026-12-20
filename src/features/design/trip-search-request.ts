@@ -1,4 +1,6 @@
-import { findBrief, selectedGroups } from './trip-brief';
+import { findBrief, searchBlockReason, selectedGroups } from './trip-brief';
+import { missingTripBasics } from './trip-requirements';
+import { selectedCities } from './destination-selection';
 import type { DesignLayer, DesignVariables } from './types';
 import { validateResult } from '../recommendations/search-result';
 
@@ -28,12 +30,8 @@ export function searchRequest(screen: DesignLayer, vars: DesignVariables, option
     for (const [field, group] of sections) {
       if (title === 'Destinations') {
         if (group.continent && continents[field]) regions.add(continents[field]);
-        for (const { row, label } of group.choices) {
-          const code =
-            row.children
-              ?.find((c) => c.name.startsWith('country-map-'))
-              ?.name.slice(-2)
-              .toUpperCase() ?? options.countries.find((c) => c.name === label)?.code;
+        for (const { code: mapCode, label } of group.choices) {
+          const code = mapCode ?? options.countries.find((c) => c.name === label)?.code;
           if (!code) throw new Error('Unknown destination: ' + label);
           countries.add(code);
         }
@@ -107,9 +105,14 @@ export function searchRequest(screen: DesignLayer, vars: DesignVariables, option
   const children = count('Children') ?? 0;
   const childAges = ages?.length === children && ages.every(Boolean) ? ages.map(Number) : undefined;
   if (childAges) fields.delete(ageField);
+  const scoped = countries.size === 1 && countries.has(String(vars.destinationCountry));
+  const cities = scoped ? selectedCities(vars).map(item => item.name) : [];
+  const city = take('Region, city or neighborhood') ?? (country ? undefined : destination);
   const builder = {
     departure_from: iata || origin,
-    city: take('Region, city or neighborhood') ?? (country ? undefined : destination),
+    regions: scoped && vars.destinationRegion ? [String(vars.destinationRegion)] : undefined,
+    city: cities.length > 1 ? undefined : cities[0] ?? city,
+    cities: cities.length > 1 ? cities : undefined,
     continents: [...regions],
     countries: [...countries],
     selections,
@@ -138,9 +141,14 @@ async function read(response: Response) {
 }
 
 export async function submitTrip(screen: DesignLayer, vars: DesignVariables, signal: AbortSignal) {
+  const reason = searchBlockReason(screen, vars);
+  if (reason) throw new Error(reason);
   signal = AbortSignal.any([signal, AbortSignal.timeout(75000)]);
   const options = await read(await fetch(endpoint + '/options', { signal }));
-  const body = JSON.stringify(searchRequest(screen, vars, options));
+  const request = searchRequest(screen, vars, options);
+  const missing = missingTripBasics(request.builder);
+  if (missing.length) throw new Error('Still needed: ' + missing.join(', ') + '.');
+  const body = JSON.stringify(request);
   const result = await read(
     await fetch(endpoint, {
       method: 'POST',

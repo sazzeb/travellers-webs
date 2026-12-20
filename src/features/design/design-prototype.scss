@@ -132,6 +132,18 @@
   padding: 48px;
   font-family: var(--font-manrope), sans-serif;
 }
+.trip-requirements {
+  position: absolute;
+  inset: 548px 188px auto 118px;
+  min-height: 42px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  font: 600 13px/1.4 var(--font-manrope), sans-serif;
+  color: #602bb6;
+}
+[data-design-name^='Search Trip · Dark'] .trip-requirements { color: #d6bdff; }
+
 .trip-search-notice.design-error {
   display: flex;
   align-items: center;
@@ -190,6 +202,17 @@ body:has(.design-loading) {
   border-radius: 6px;
   &:enabled:hover, &:focus-visible { background: #502b94; }
   &:disabled { background: #ede5f8; color: #655374; }
+}
+
+.destination-symbol {
+  flex: none;
+  width: 1.8em;
+  height: 1.3em;
+  object-fit: contain;
+}
+
+.brief-line a:has(.destination-symbol) {
+  flex: none;
 }
 
 .grouped-trip-brief {

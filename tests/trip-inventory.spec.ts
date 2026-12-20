@@ -23,7 +23,10 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
     const origin = page.getByLabel('Leaving from', { exact: true });
     await origin.fill(strict ? 'IAH' : 'DFW');
     await origin.press('Enter');
-    if (scenario !== 'domestic') {
+    if (scenario === 'domestic') {
+      await form.locator('[data-design-name="North America · Continent radio"]').click();
+      await form.locator('[data-design-name^="Country · United States"]').first().click();
+    } else {
       await form.locator('[data-design-name="Europe · Continent radio"]').click();
       for (const country of ['France', 'Italy']) {
         await form.locator('[data-design-name="Country · ' + country + '"]').click();
@@ -32,6 +35,9 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
     const next = async () => {
       const name = await form.getAttribute('data-design-name');
       await form.locator('[data-design-name="Continue"]').click();
+      if (scenario === 'domestic' && name === 'Origin & destination · Form') {
+        await page.getByRole('button', { name: /Any region/ }).click();
+      }
       await expect(form).not.toHaveAttribute('data-design-name', name!);
     };
     await next();

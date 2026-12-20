@@ -22,10 +22,20 @@ const estimate = (m: Recommendation) =>
     : m.costs.currency + ' ' + m.costs.total.toLocaleString('en-US') + ' est.';
 
 function Thumbnail({ match, className }: { match: Recommendation; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const src = match.accommodation?.photos?.[0];
-  return src && !failed ? (
-    <img className={className} alt="" src={src} onError={() => setFailed(true)} />
+  const [failed, setFailed] = useState<string[]>([]);
+  const hotel = match.accommodation;
+  const rooms = hotel?.details?.room_options ?? hotel?.details?.official_site?.rooms ?? [];
+  const src = [
+    ...(hotel?.photos ?? []),
+    ...rooms.map((room) => room.image ?? room.category_image),
+  ].find((url) => url && !failed.includes(url));
+  return src ? (
+    <img
+      className={className}
+      alt=""
+      src={src}
+      onError={() => setFailed((list) => [...list, src])}
+    />
   ) : (
     <div className={'venue-icon ' + (className ?? '')}>
       <Icon name="bed" />

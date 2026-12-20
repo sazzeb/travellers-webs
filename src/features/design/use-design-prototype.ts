@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolveActions } from './expressions';
 import { linkNextFilterStep } from './filter-navigation';
+import { findBrief, selectedGroups, singleCountry } from './trip-brief';
 import { commitDesignTransition } from './transitions';
 import type { DesignAction, DesignLayer, DesignRuntime, DesignVariables } from './types';
 
@@ -103,6 +104,17 @@ export function useDesignPrototype(initialScreen: string) {
     (actions: DesignAction[]) => {
       if (!runtime.current) return;
       const { variables: next, effects } = resolveActions(actions, currentVariables.current);
+      if (screen && next.destinationCountry) {
+        const brief = findBrief(screen);
+        if (brief && singleCountry(selectedGroups(brief, next))?.code !== next.destinationCountry) {
+          delete next.destinationCountry;
+          delete next.destinationRegion;
+          delete next.destinationCity;
+          delete next.destinationCities;
+          delete next.destinationRegionSymbol;
+          delete next.destinationCitySymbol;
+        }
+      }
       currentVariables.current = next;
       setVariables(next);
       for (const effect of effects) {
@@ -159,7 +171,7 @@ export function useDesignPrototype(initialScreen: string) {
           });
       }
     },
-    [closeOverlay],
+    [closeOverlay, screen],
   );
 
   useEffect(() => {
