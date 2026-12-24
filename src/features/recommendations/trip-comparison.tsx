@@ -2,7 +2,13 @@ import dynamic from 'next/dynamic';
 import { useState, useRef } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { Zoom } from './daily-itinerary';
-import { activityCount, activityLabel, locationOf, type Recommendation } from './types';
+import {
+  activityCount,
+  activityLabel,
+  locationOf,
+  stayLocation,
+  type Recommendation,
+} from './types';
 
 const outings = (m: Recommendation) =>
   m.itinerary?.reduce((sum, day) => sum + activityCount(day), 0) ??
@@ -60,6 +66,12 @@ export function TripComparison({
   const [preview, setPreview] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const stay = matches[selected];
+  const point = stayLocation(stay);
+  const destination = point
+    ? point[1] + ',' + point[0]
+    : [stay.accommodation?.name, stay.accommodation?.address, stay.destination, stay.country]
+        .filter(Boolean)
+        .join(', ');
   const candidate = matches[preview];
   const count = matches.length + (matches.length === 1 ? ' trip' : ' trips');
   const order = matches.map((m, i) => ({ m, i }));
@@ -84,7 +96,7 @@ export function TripComparison({
           <div>
             <div className="eyebrow">TRIP DISCOVERY</div>
             <h2>Trip map</h2>
-            <p>Choose a numbered pin to explore a stay.</p>
+            <p>Choose a numbered pin to zoom in and get directions.</p>
           </div>
           <a className="pill" href="#xcompare">
             Compare scores ↓
@@ -107,7 +119,22 @@ export function TripComparison({
               <b>{score(stay)} / 100</b>
             </div>
             <h3>{stay.destination}</h3>
-            <p>{stay.accommodation?.name}</p>
+            <div className="rec-map-location">
+              <strong>{stay.accommodation?.name}</strong>
+              {stay.accommodation?.address && <span>{stay.accommodation.address}</span>}
+              {!point && <small>Pin shows the destination area, not the exact property.</small>}
+              <a
+                className="link"
+                target="_blank"
+                rel="noreferrer"
+                href={
+                  'https://www.google.com/maps/dir/?api=1&destination=' +
+                  encodeURIComponent(destination)
+                }
+              >
+                <Icon name="compass" /> Get directions ↗
+              </a>
+            </div>
             <div className="xstat">
               <div>
                 <small>Length</small>

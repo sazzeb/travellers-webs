@@ -8,6 +8,8 @@ import {
 } from './types';
 
 export type TripResult = {
+  interpreted?: { child_ages?: number[] };
+  selectedStayId?: string;
   builder: {
     exact_matches_only: true;
     children?: number;
@@ -18,6 +20,21 @@ export type TripResult = {
   no_match_reason?: string | null;
   notes?: string[];
 };
+
+export function replaceStay(result: TripResult, originId: string, replacement: TripResult) {
+  const list = result.recommendations.length ? 'recommendations' : 'alternatives';
+  const stays = result[list] ?? [];
+  const next = replacement.recommendations[0] ?? replacement.alternatives?.[0];
+  if (!next || !stays.some(s => s.id === originId) || stays.some(s => s.id === next.id))
+    throw new Error('This stay could not replace the selected trip.');
+  return {
+    ...result,
+    selectedStayId: next.id,
+    [list]: stays.map(stay => stay.id !== originId ? stay : {
+      ...next, nearbyAlternative: !replacement.recommendations.length, nearbyNotes: replacement.notes,
+    }),
+  };
+}
 
 export function validateResult(value: TripResult): TripResult {
   const valid = (r: Recommendation) =>
@@ -44,24 +61,41 @@ export function validateResult(value: TripResult): TripResult {
 
 // One tab, one current search. A stale URL must never show a different trip.
 const key = 'travelwise:trip-result';
-export function saveSearch(result: TripResult) {
-  const id = crypto.randomUUID();
+export type SearchSnapshot = { id: string; scope: string; result: TripResult };
+
+export function captureSearch(result: TripResult, scope: string) {
+  const snapshot: SearchSnapshot = { id: crypto.randomUUID(), result, scope };
   try {
-    sessionStorage.setItem(key, JSON.stringify({ id, result }));
+    sessionStorage.setItem(key, JSON.stringify(snapshot));
+    return { snapshot, stored: true };
   } catch {
-    throw new Error('Your browser could not save this search. Allow tab storage and try again.');
+    // A large itinerary may exceed the tab quota. Never reopen an older
+    // response as the latest search when that happens.
+    try { sessionStorage.removeItem(key); } catch { /* Storage disabled. */ }
+    return { snapshot, stored: false };
   }
-  return id;
 }
 
-export function loadSearch(id: string | null): TripResult | null {
-  if (!id) return null;
+export function saveSearch(result: TripResult, scope = '') {
+  const { snapshot, stored } = captureSearch(result, scope);
+  if (!stored)
+    throw new Error('Your browser could not save this search. Allow tab storage and try again.');
+  return snapshot.id;
+}
+
+export function currentSearch(scope: string): { id: string; result: TripResult } | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-    return saved?.id === id ? validateResult(saved.result) : null;
+    if (!saved?.id || saved.scope !== scope) return null;
+    return { id: saved.id, result: validateResult(saved.result) };
   } catch {
     return null;
   }
+}
+
+export function loadSearch(id: string | null, scope = ''): TripResult | null {
+  const saved = id && currentSearch(scope);
+  return saved && saved.id === id ? saved.result : null;
 }
 
 type VenueUpdate = {
@@ -260,9 +294,9 @@ export function applyActivityUpdates(
 }
 
 // A late lookup may only enrich its original snapshot, never replace another search.
-export function persistActivityUpdates(id: string, result: TripResult) {
+export function persistActivityUpdates(id: string, result: TripResult, scope = '') {
   try {
-    if (loadSearch(id)) sessionStorage.setItem(key, JSON.stringify({ id, result }));
+    if (loadSearch(id, scope)) sessionStorage.setItem(key, JSON.stringify({ id, result, scope }));
   } catch {
     /* Keep the in-memory view even if tab storage is full. */
   }

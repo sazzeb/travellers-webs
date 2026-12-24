@@ -1,11 +1,12 @@
-import { notFound } from 'next/navigation';
-import { accountSections } from '@/data/account-sections';
-import { DesignRoute } from '@/features/design/design-route';
+import { AccountEntry } from '@/features/account/account-entry';
+import { sections, aliases } from '@/features/account/sections';
+
 export function generateStaticParams() {
-  return accountSections.map(({ id }) => ({ section: id }));
+  return [...sections.slice(1).map(([id]) => id), ...Object.keys(aliases)].map((section) => ({
+    section,
+  }));
 }
-export default async function Page({ params }: { params: Promise<{ section: string }> }) {
-  const { section } = await params;
-  if (!accountSections.some(({ id }) => id === section)) notFound();
-  return <DesignRoute path={`/account/${section}`} />;
+
+export default function Page({ params }: { params: Promise<{ section: string }> }) {
+  return <AccountEntry params={params} />;
 }

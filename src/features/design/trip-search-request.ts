@@ -1,6 +1,7 @@
-import { findBrief, searchBlockReason, selectedGroups } from './trip-brief';
+import { findBrief, searchBlockReason, selectedGroups, type TripFields } from './trip-brief';
 import { missingTripBasics } from './trip-requirements';
 import { selectedCities } from './destination-selection';
+import { ageField, childAges } from './travel-party';
 import type { DesignLayer, DesignVariables } from './types';
 import { validateResult } from '../recommendations/search-result';
 
@@ -14,17 +15,25 @@ const continents: Record<string, string> = {
   'North America': 'NA',
   'South America': 'SA',
 };
-type Filters = Record<string, Record<string, string[]>>;
-type Options = { filters: Filters; countries: { code: string; name: string }[] };
+type Filters = TripFields;
+type Options = {
+  filters: Filters;
+  countries: { code: string; name: string; continent?: string }[];
+};
 
-export function searchRequest(screen: DesignLayer, vars: DesignVariables, options: Options) {
+export function searchRequest(
+  screen: DesignLayer,
+  vars: DesignVariables,
+  options: Options,
+  accountFields?: TripFields,
+) {
   const brief = findBrief(screen);
   if (!brief) throw new Error('Trip selections are unavailable.');
   const selections: Filters = {};
   const fields = new Map<string, string[]>();
   const countries = new Set<string>();
   const regions = new Set<string>();
-  for (const [title, sections] of selectedGroups(brief, vars)) {
+  for (const [title, sections] of selectedGroups(brief, vars, accountFields)) {
     const key =
       title === 'Activities' ? 'ACTIVITY_TIMES' : title.toUpperCase().replace(/[^A-Z]+/g, '_');
     for (const [field, group] of sections) {
@@ -37,8 +46,11 @@ export function searchRequest(screen: DesignLayer, vars: DesignVariables, option
         }
         continue;
       }
-      for (const { label } of group.choices) {
-        if (options.filters[key]?.[field]?.includes(label)) {
+      for (const choice of group.choices) {
+        const label = choice.label.trim();
+        const time = key === 'ACTIVITY_TIMES' && ['Earliest start', 'Latest start'].includes(field)
+          && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(label);
+        if (time || options.filters[key]?.[field]?.includes(label)) {
           ((selections[key] ??= {})[field] ??= []).push(label);
         } else {
           const name = field || title;
@@ -75,6 +87,21 @@ export function searchRequest(screen: DesignLayer, vars: DesignVariables, option
     (c) => c.name.toLowerCase() === destination?.toLowerCase(),
   );
   if (country) countries.add(country.code);
+  if (options.countries.length && [...countries].some(code => !options.countries.some(c => c.code === code)))
+    throw new Error('Check Origin & destination. Select a country available in the trip planner.');
+  // The design groups some territories differently from the planner's GeoNames catalog.
+  // Explicit country selections take precedence over the currently open continent.
+  if (countries.size) {
+    regions.clear();
+    for (const code of countries) {
+      const continent = options.countries.find((entry) => entry.code === code)?.continent;
+      if (!continent) {
+        regions.clear();
+        break;
+      }
+      regions.add(continent);
+    }
+  }
   if (vars.departureISO) fields.delete('Departure date');
   if (vars.returnISO) fields.delete('Return date');
   const length = fields.get('Trip length')?.[0];
@@ -100,18 +127,17 @@ export function searchRequest(screen: DesignLayer, vars: DesignVariables, option
         throw new Error('Trip duration conflicts with ' + name.toLowerCase() + '.');
     }
   }
-  const ageField = 'Children’s ages at time of travel';
-  const ages = fields.get(ageField)?.map((value) => /^(\d+) years?$/.exec(value)?.[1]);
+  const ages = childAges(fields.get(ageField) ?? []);
   const children = count('Children') ?? 0;
-  const childAges = ages?.length === children && ages.every(Boolean) ? ages.map(Number) : undefined;
-  if (childAges) fields.delete(ageField);
+  const suppliedAges = ages?.length ? ages : undefined;
+  if (suppliedAges) fields.delete(ageField);
   const scoped = countries.size === 1 && countries.has(String(vars.destinationCountry));
-  const cities = scoped ? selectedCities(vars).map(item => item.name) : [];
+  const cities = scoped ? selectedCities(vars).map((item) => item.name) : [];
   const city = take('Region, city or neighborhood') ?? (country ? undefined : destination);
   const builder = {
     departure_from: iata || origin,
     regions: scoped && vars.destinationRegion ? [String(vars.destinationRegion)] : undefined,
-    city: cities.length > 1 ? undefined : cities[0] ?? city,
+    city: cities.length > 1 ? undefined : (cities[0] ?? city),
     cities: cities.length > 1 ? cities : undefined,
     continents: [...regions],
     countries: [...countries],
@@ -128,24 +154,31 @@ export function searchRequest(screen: DesignLayer, vars: DesignVariables, option
     exact_matches_only: true,
     additional_preferences: Object.fromEntries(fields),
   };
-  return { builder, constraints: childAges ? { child_ages: childAges } : undefined, limit: 10 };
+  return { builder, constraints: suppliedAges ? { child_ages: suppliedAges } : undefined, limit: 10 };
 }
 
 async function read(response: Response) {
   if (response.status === 504) throw new Error('Trip search timed out. Please try again.');
   if (response.status === 401) throw new Error('Please sign in again to search.');
-  if (response.status === 422)
-    throw new Error('Check your departure, dates, party and budget selections.');
+  if (response.status === 422) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(problem?.error || 'Check your departure, dates, party and budget selections.');
+  }
   if (!response.ok) throw new Error('Trip search is unavailable. Please try again.');
   return response.json();
 }
 
-export async function submitTrip(screen: DesignLayer, vars: DesignVariables, signal: AbortSignal) {
-  const reason = searchBlockReason(screen, vars);
+export async function submitTrip(
+  screen: DesignLayer,
+  vars: DesignVariables,
+  signal: AbortSignal,
+  accountFields?: TripFields,
+) {
+  const reason = searchBlockReason(screen, vars, accountFields);
   if (reason) throw new Error(reason);
   signal = AbortSignal.any([signal, AbortSignal.timeout(75000)]);
   const options = await read(await fetch(endpoint + '/options', { signal }));
-  const request = searchRequest(screen, vars, options);
+  const request = searchRequest(screen, vars, options, accountFields);
   const missing = missingTripBasics(request.builder);
   if (missing.length) throw new Error('Still needed: ' + missing.join(', ') + '.');
   const body = JSON.stringify(request);

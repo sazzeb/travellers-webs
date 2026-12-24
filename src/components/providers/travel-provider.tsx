@@ -13,30 +13,31 @@ interface TravelContextValue {
 
 const TravelContext = createContext<TravelContextValue | null>(null);
 
-export function TravelProvider({ children }: { children: ReactNode }) {
+export function TravelProvider({ children, owner }: { children: ReactNode; owner?: string }) {
+  const storageKey = owner ? STORAGE_KEY + ':' + owner : STORAGE_KEY;
   const [state, setState] = useState(initialState);
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState('');
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        setState(restoreState(localStorage.getItem(STORAGE_KEY)));
+        setState(restoreState(localStorage.getItem(storageKey)));
       } catch {
         /* Storage may be disabled. */
       }
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [storageKey]);
   useEffect(() => {
     if (!ready) return;
     document.documentElement.dataset.theme = state.theme;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       /* In-memory mode remains usable. */
     }
-  }, [state, ready]);
+  }, [state, ready, storageKey]);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(''), 4500);

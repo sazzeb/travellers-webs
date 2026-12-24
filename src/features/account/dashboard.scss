@@ -1,0 +1,832 @@
+@mixin icon-rail {
+  > .tw-rail {
+    scrollbar-width: none;
+    span,
+    h2,
+    a:after {
+      display: none;
+    }
+    .rail-head,
+    a,
+    form button {
+      justify-content: center;
+      padding-inline: 0;
+    }
+    .settings-start {
+      margin-top: 18px;
+    }
+  }
+}
+.tw-workspace {
+  display: grid;
+  grid-template-columns: 255px minmax(0, 1fr);
+  min-height: calc(100dvh - 83px);
+  max-width: 1640px;
+  transition: grid-template-columns 0.28s;
+  margin: auto;
+  align-items: start;
+  --pad: 25px;
+  .mobile-rail {
+    display: none;
+  }
+  .tw-rail {
+    border-right: 1px solid var(--line);
+    padding: 20px 12px;
+    height: 100dvh;
+    min-width: 0;
+    scrollbar-width: thin;
+    position: sticky;
+    top: 0;
+
+    overflow: auto;
+    .rail-head,
+    h2 {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      font-weight: 700;
+    }
+    .rail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 10px;
+      margin-bottom: 11px;
+      button {
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        color: var(--accent);
+        place-items: center;
+      }
+    }
+    .mobile-rail svg,
+    .desktop-rail[aria-expanded='false'] svg {
+      transform: rotate(180deg);
+    }
+    .desktop-rail {
+      display: grid;
+    }
+    h2 {
+      margin: 22px 12px 9px;
+    }
+    a,
+    form button {
+      display: flex;
+      gap: 11px;
+      width: 100%;
+      align-items: center;
+      padding: 0 10px;
+      height: 43px;
+      margin: 2px 0;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    a[aria-current],
+    a:hover,
+    button:hover {
+      background: var(--tint);
+    }
+    a[aria-current] {
+      font-weight: 700;
+      svg {
+        color: var(--accent);
+      }
+      &:after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        background: var(--accent);
+        border-radius: 50%;
+        margin-left: auto;
+      }
+    }
+    form {
+      border-top: 1px solid var(--line);
+      margin-top: 21px;
+      padding-top: 19px;
+    }
+  }
+  .tw-main {
+    padding: 36px 4.4% 70px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tw-between,
+  .tw-row,
+  .tw-btn,
+  .tw-pill,
+  .tw-heading strong,
+  .tw-wallet strong,
+  .tw-hero strong,
+  .tw-hero .tw-between > span,
+  .tw-card > .tw-between > a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tw-between {
+    justify-content: space-between;
+  }
+  h1,
+  h2,
+  h3,
+  strong,
+  .tw-btn,
+  .tw-pill,
+  .tw-between > a {
+    font-weight: 700;
+  }
+  h1 {
+    font-size: clamp(29px, 3vw, 42px);
+    letter-spacing: -1.9px;
+    line-height: 1.17;
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.3;
+    letter-spacing: -0.75px;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  .tw-heading {
+    margin-bottom: 29px;
+    p {
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    strong {
+      gap: 13px;
+      white-space: nowrap;
+    }
+  }
+  .tw-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.68fr) minmax(330px, 1fr);
+    gap: 22px 24px;
+  }
+  .tw-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+  }
+  .tw-hero,
+  .tw-wallet,
+  .tw-card {
+    border-radius: 24px;
+    box-shadow: var(--shade);
+    padding: var(--pad);
+    min-width: 0;
+  }
+  .tw-hero,
+  .tw-wallet {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 316px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: white;
+  }
+  .tw-btn,
+  .tw-pill {
+    font-size: 14px;
+    gap: 8px;
+    justify-content: center;
+    min-height: 43px;
+    padding: 0 13px;
+    border-radius: 12px;
+    background: #fff;
+    color: #080808;
+    white-space: nowrap;
+    transition:
+      transform 0.18s,
+      box-shadow 0.18s;
+    width: fit-content;
+    &:hover {
+      box-shadow: 0 4px 14px #0002;
+      transform: translateY(-1px);
+    }
+  }
+  .tw-pill,
+  .tw-hero strong {
+    font-size: 13px;
+    background: #ffffff20;
+    border: 1px solid #ffffff55;
+    color: white;
+    min-height: 37px;
+    padding: 0 13px;
+  }
+  .tw-hero {
+    background: #243f56;
+    > img {
+      animation: tw-photo-in 1.1s ease-out;
+    }
+    > img,
+    &:before {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+    }
+    &:before {
+      content: '';
+      background:
+        linear-gradient(0deg, #000d, transparent 84%), linear-gradient(90deg, #0004, transparent);
+      z-index: -1;
+    }
+    strong {
+      border-radius: 22px;
+      gap: 8px;
+      backdrop-filter: blur(12px);
+    }
+    h2 {
+      font-size: clamp(33px, 4vw, 58px);
+      line-height: 1.14;
+      letter-spacing: -2px;
+      margin: 6px 0 13px;
+    }
+    small {
+      letter-spacing: 1.4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    span {
+      gap: 13px;
+      font-size: 15px;
+      min-width: 0;
+    }
+  }
+  .tw-wallet {
+    background: #6337b2;
+    font-size: 15px;
+    .tw-waves {
+      animation: tw-wave 8s ease-in-out infinite alternate;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+    strong,
+    small {
+      font-size: 13px;
+    }
+    h2 {
+      font-size: 42px;
+      line-height: 1.16;
+      letter-spacing: -0.06em;
+      margin: 2px 0 16px;
+    }
+    .tw-meter {
+      height: 7px;
+      background: #ffffff49;
+      border-radius: 8px;
+      margin-bottom: 9px;
+      span {
+        display: block;
+        background: white;
+        height: 100%;
+        border-radius: inherit;
+      }
+    }
+    .tw-row {
+      flex-wrap: wrap;
+    }
+  }
+  .tw-card {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    .tw-check-in {
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .tw-between:has(.tw-check-in) + p {
+      margin-top: 4px;
+    }
+    .tw-between > a svg,
+    .tw-stop > svg {
+      color: var(--accent);
+    }
+    .tw-between > a:hover,
+    .tw-stop:hover strong {
+      color: var(--accent);
+    }
+    p {
+      margin-top: 14px;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+    small {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 3px;
+    }
+    strong {
+      font-size: 15px;
+    }
+  }
+  .tw-stop {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 92px;
+    padding: 18px 4px 18px 0;
+    & + .tw-stop {
+      border-top: 1px solid var(--line);
+    }
+    &:last-child {
+      padding-bottom: 0;
+      min-height: 0;
+    }
+    img {
+      width: 62px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 15px;
+      flex-shrink: 0;
+    }
+    span {
+      min-width: 0;
+      flex: 1;
+    }
+    &:target {
+      background: var(--tint);
+      border-radius: 10px;
+    }
+  }
+  .tw-data,
+  .tw-crew {
+    margin-top: 20px;
+    gap: 14px;
+  }
+  .tw-ring {
+    border-radius: 50%;
+    width: 90px;
+    height: 90px;
+    flex-shrink: 0;
+    padding: 7px;
+    margin: 3px;
+    strong {
+      background: var(--paper);
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  .tw-crew > span {
+    background: var(--tint);
+    color: var(--accent);
+    border-radius: 14px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .tw-return {
+    color: var(--accent);
+    font-weight: 700;
+    width: fit-content;
+  }
+  .tw-profile-summary {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    svg {
+      padding: 12px;
+      width: 60px;
+      height: 60px;
+      color: var(--accent);
+      background: var(--tint);
+      border-radius: 15px;
+    }
+  }
+  .tw-panel {
+    .tw-between {
+      flex-wrap: wrap;
+    }
+    .tw-btn {
+      white-space: normal;
+      max-width: 100%;
+      padding-block: 9px;
+    }
+    .tw-row > div {
+      min-width: 0;
+    }
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    form,
+    label {
+      display: grid;
+      gap: 8px;
+    }
+    form {
+      gap: 18px;
+    }
+    label,
+    summary,
+    a,
+    button {
+      font-weight: 700;
+    }
+    input,
+    select,
+    textarea {
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 400;
+      max-width: 100%;
+      min-width: 0;
+      background: var(--paper);
+      accent-color: var(--accent);
+    }
+    .tw-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 0 18px;
+      gap: 14px;
+      cursor: pointer;
+      input {
+        appearance: none;
+        background: var(--edge);
+        padding: 3px;
+        border: none;
+        width: 44px;
+        height: 26px;
+        flex: none;
+        cursor: pointer;
+        border-radius: 20px;
+        &:before {
+          content: '';
+          display: block;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: white;
+          box-shadow: 0 1px 3px #0002;
+          transition: transform 0.2s;
+        }
+        &:checked {
+          background: #6337b2;
+        }
+        &:checked:before {
+          transform: translateX(18px);
+        }
+        @media (forced-colors: active) {
+          appearance: auto;
+          &:before {
+            display: none;
+          }
+        }
+      }
+    }
+    .tw-days {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      button {
+        padding: 8px 16px;
+        border-radius: 20px;
+        background: var(--tint);
+      }
+    }
+    .tw-btn,
+    .tw-days button[aria-pressed='true'] {
+      background: #6337b2;
+      color: #fff;
+    }
+    .tw-remove {
+      color: #c44450;
+      width: fit-content;
+    }
+    .tw-item,
+    details {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    summary {
+      cursor: pointer;
+    }
+    a:not(.tw-btn),
+    output {
+      color: var(--accent);
+    }
+    p {
+      margin: 0;
+    }
+    details p,
+    details a {
+      display: block;
+      margin-top: 10px;
+    }
+  }
+  @media (max-width: 1170px) {
+    --pad: 19px;
+    grid-template-columns: 225px minmax(0, 1fr);
+    .tw-main {
+      padding: 30px 3%;
+    }
+    .tw-summary {
+      gap: 15px;
+      grid-template-columns: minmax(0, 1fr) 315px;
+    }
+    .tw-heading strong {
+      display: none;
+    }
+    .tw-stop {
+      gap: 10px;
+    }
+  }
+  @media (min-width: 1021px) {
+    &[data-collapsed='true'] {
+      grid-template-columns: 74px minmax(0, 1fr);
+      > .tw-rail {
+        padding-inline: 10px;
+      }
+      @include icon-rail;
+    }
+  }
+  .tw-drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(250px, 88vw);
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    overscroll-behavior: contain;
+    &::backdrop {
+      background: #0003;
+    }
+    &[open] {
+      animation: tw-drawer-in 220ms ease-out;
+    }
+    .tw-rail {
+      height: auto;
+      min-height: 100%;
+      max-height: none;
+      padding: 10px 6px 45px;
+      position: static;
+      .rail-head button {
+        display: grid;
+      }
+    }
+  }
+  .tw-avatars {
+    display: flex;
+    margin-left: auto;
+    padding-left: 6px;
+    flex-shrink: 0;
+    span {
+      display: grid;
+      place-items: center;
+      width: 37px;
+      height: 37px;
+      border-radius: 50%;
+      border: 2px solid white;
+      background: #dacaff;
+      color: #391974;
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: -6px;
+      &:nth-child(2) {
+        background: #b3e4db;
+        color: #10443d;
+      }
+      &:nth-child(3) {
+        background: #ffddbf;
+        color: #6f3200;
+      }
+    }
+  }
+  .tw-crew > div:not(.tw-avatars) {
+    min-width: 0;
+  }
+  .tw-crew .tw-avatars span {
+    width: 31px;
+    height: 31px;
+    font-size: 11px;
+  }
+  .tw-heading,
+  .tw-card,
+  .tw-wallet,
+  .tw-hero,
+  .tw-stop {
+    animation: tw-content-in 0.42s cubic-bezier(0.2, 0.75, 0.28, 1) both;
+  }
+  .tw-wallet,
+  .tw-card:nth-child(2),
+  .tw-stop:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .tw-card:nth-child(3),
+  .tw-stop:nth-child(4) {
+    animation-delay: 0.14s;
+  }
+  .tw-hero .tw-between > span {
+    min-width: 0;
+  }
+  .tw-hero .tw-btn {
+    flex-shrink: 0;
+  }
+  .tw-wallet .tw-meter span {
+    transition: width 350ms ease;
+  }
+  .tw-rail a,
+  .tw-stop strong {
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+  @media (max-width: 1020px) {
+    @include icon-rail;
+    grid-template-columns: 56px minmax(0, 1fr);
+    min-height: calc(100dvh - 101px);
+    > .tw-rail {
+      padding: 10px 6px;
+      .rail-head {
+        margin-bottom: 4px;
+      }
+      .mobile-rail {
+        display: grid;
+      }
+      .desktop-rail {
+        display: none;
+      }
+      form {
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+      a,
+      form button {
+        height: 39px;
+      }
+    }
+    .tw-heading strong {
+      display: flex;
+    }
+  }
+  @media (max-width: 805px) {
+    .tw-summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tw-stack {
+      gap: 15px;
+    }
+    .tw-main {
+      padding: 24px 4%;
+    }
+    .tw-card {
+      border-radius: 19px;
+    }
+    .tw-heading strong {
+      display: none;
+    }
+    .tw-hero,
+    .tw-wallet {
+      min-height: 280px;
+    }
+    .tw-between {
+      gap: 7px;
+    }
+    .tw-hero .tw-between > span {
+      font-size: 13px;
+      gap: 6px;
+    }
+    .tw-card h2 {
+      font-size: 19px;
+    }
+    .tw-stop {
+      min-height: 0;
+      img {
+        width: 48px;
+        height: 50px;
+      }
+      strong {
+        font-size: 14px;
+      }
+      small {
+        font-size: 12px;
+      }
+    }
+    .tw-card > .tw-between > a {
+      white-space: nowrap;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .tw-panel form,
+    .tw-panel label,
+    .tw-panel fieldset {
+      min-width: 0;
+    }
+    .tw-panel input,
+    .tw-panel textarea,
+    .tw-panel select {
+      font-size: 16px;
+      width: 100%;
+    }
+  }
+  @media (max-width: 450px) {
+    --pad: 13px;
+    .tw-main {
+      padding-inline: 10px;
+    }
+    .tw-hero .tw-btn,
+    .tw-wallet .tw-row a {
+      padding: 9px;
+      font-size: 12px;
+      min-height: 38px;
+    }
+    .tw-row {
+      gap: 8px;
+    }
+    .tw-card .tw-between,
+    .tw-panel .tw-stop,
+    .tw-crew {
+      flex-wrap: wrap;
+    }
+    .tw-hero small {
+      letter-spacing: 1px;
+    }
+    .tw-hero .tw-between:first-of-type {
+      flex-wrap: wrap;
+    }
+    .tw-avatars span {
+      width: 34px;
+      height: 34px;
+    }
+    .tw-panel .tw-stop > span {
+      flex-basis: 95px;
+    }
+  }
+  @media (max-width: 370px) {
+    .tw-btn,
+    .tw-pill {
+      padding-inline: 8px;
+    }
+    .tw-hero .tw-between:last-child {
+      flex-wrap: wrap;
+    }
+    .tw-wallet h2 {
+      font-size: 34px;
+    }
+    .tw-hero h2 {
+      font-size: 29px;
+    }
+    .tw-data .tw-ring {
+      width: 72px;
+      height: 72px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+body:has(.tw-drawer[open]) {
+  overflow: hidden;
+}
+@keyframes tw-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes tw-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes tw-wave {
+  to {
+    transform: scale(1.16) translateY(4%);
+  }
+}
+@keyframes tw-photo-in {
+  from {
+    transform: scale(1.08);
+  }
+}

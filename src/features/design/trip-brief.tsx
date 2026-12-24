@@ -1,14 +1,15 @@
 import { DestinationIcon } from './destination-icon';
 import { destinationActions, selectedCities } from './destination-selection';
 import { evaluateExpression } from './expressions';
-import { partyFieldDisabled } from './travel-party';
+import { ageField, childAges, partyFieldDisabled } from './travel-party';
 import { missingTripBasics } from './trip-requirements';
 import type { DesignAction, DesignLayer, DesignVariables } from './types';
 
-type Choice = { row: DesignLayer; label: string; flag?: string; code?: string };
+type Choice = { row?: DesignLayer; label: string; flag?: string; code?: string };
+export type TripFields = Record<string, Record<string, string[]>>;
 type Subgroup = { continent?: Choice; choices: Choice[] };
 
-export function selectedGroups(layer: DesignLayer, variables: DesignVariables) {
+export function selectedGroups(layer: DesignLayer, variables: DesignVariables, fields?: TripFields) {
   const groups = new Map<string, Map<string, Subgroup>>();
   for (const row of layer.children ?? []) {
     const visible = row.bindings?.find(binding => binding.field === 'VISIBLE');
@@ -35,6 +36,15 @@ export function selectedGroups(layer: DesignLayer, variables: DesignVariables) {
     else group.choices.push(choice);
   }
 
+  // Native account filters share the same grouped brief and API mapping as the public forms.
+  for (const [category, entries] of Object.entries(fields ?? {})) {
+    const sections = new Map<string, Subgroup>();
+    for (const [field, values] of Object.entries(entries)) {
+      if (values.length) sections.set(field, { choices: values.map(label => ({label})) });
+    }
+    if (sections.size) groups.set(category, sections);
+    else groups.delete(category);
+  }
   return groups;
 }
 
@@ -60,7 +70,7 @@ export function TripBrief({ layer, variables, onAction }: {
   const cities = selectedCities(variables);
   const regionSymbol = String(variables.destinationRegionSymbol || '');
   function remove({row, label}: Choice) {
-    const actions = row.children?.find(child => child.name.startsWith('Remove '))?.interactions?.find(action => action.event === 'ON_CLICK')?.actions;
+    const actions = row?.children?.find(child => child.name.startsWith('Remove '))?.interactions?.find(action => action.event === 'ON_CLICK')?.actions;
     return actions && <button type="button" aria-label={'Remove ' + label} onClick={() => onAction(actions)}>×</button>;
   }
 
@@ -68,7 +78,7 @@ export function TripBrief({ layer, variables, onAction }: {
     {Array.from(groups, ([title, sections]) =>
       Array.from(sections, ([subtitle, group]) => group.choices.length > 0 && <section key={title + ':' + subtitle}>
         {subtitle && <div className="brief-line brief-subtitle"><h4>{subtitle}</h4>{group.continent && remove(group.continent)}</div>}
-        {group.choices.length > 0 && <ul>{group.choices.map(choice => <li key={choice.row.key} className="brief-line">
+        {group.choices.length > 0 && <ul>{group.choices.map(choice => <li key={choice.row?.key ?? choice.label} className="brief-line">
           <span>{choice.flag && <span aria-hidden="true">{choice.flag} </span>}{choice.label}</span>{remove(choice)}
         </li>)}</ul>}
         {country && country.code === variables.destinationCountry && group.choices.some(c => c.code === country.code) &&
@@ -108,17 +118,41 @@ const interests = new Set(['Shopping', 'Culture & history', 'Activities & recrea
   'Food & drink', 'Events & nightlife', 'Nature & outdoors', 'Wellness & relaxation',
   'Accessibility', 'Practical needs', 'Trip style', 'Must-haves & exclusions', 'Search rules']);
 
-export function searchBlockReason(screen: DesignLayer, variables: DesignVariables) {
+export function searchBlockReason(screen: DesignLayer, variables: DesignVariables, fields?:TripFields) {
   const brief = findBrief(screen);
   if (!brief) return 'Trip selections are unavailable.';
-  const groups = selectedGroups(brief, variables);
+  const groups = selectedGroups(brief, variables, fields);
   const choices = (category: string, field: string) =>
     groups.get(category)?.get(field)?.choices.map(choice => choice.label) ?? [];
   const origin = (field: string) => choices('Origin & destination', field);
   const airports = origin('Departure airports');
   const airport = airports.length === 1 && airports[0].match(/^([A-Z]{3})\b/)?.[1];
+  const departure = airport || origin('Leaving from')[0];
+  if (departure?.trim().length > 100)
+    return 'Leaving from must be a city or airport code of 100 characters or fewer.';
+  if (variables['61:382']) {
+    const budget = Number(variables['61:381']);
+    if (!Number.isSafeInteger(budget) || budget < 1 || budget > 100_000_000)
+      return 'Set a total trip budget between $1 and $100,000,000 or clear the budget.';
+  }
+  const earliest = choices('Activities', 'Earliest start')[0];
+  const latest = choices('Activities', 'Latest start')[0];
+  if (earliest && latest && earliest > latest)
+    return 'In Activities, set Latest start at or after Earliest start.';
+  if (groups.has('Travel party')) {
+    const counts = ['Adults', 'Rooms', 'Children', 'Infants'].map((key, i) =>
+      choices('Travel party', key)[0] ?? (i < 2 ? '1' : '0'),
+    );
+    if (counts.some((val, i) => !/^\d+$/.test(val) || +val < (i < 2 ? 1 : 0) || +val > 100))
+      return 'Check Travel party: choose 1–100 adults and rooms, and whole numbers for children and infants.';
+    if (+counts[0] + +counts[2] + +counts[3] > 100)
+      return 'Travel party cannot exceed 100 travelers, including children and infants.';
+    const ages = childAges(choices('Travel party', ageField));
+    if (!ages || ages.length > +counts[2])
+      return 'In Travel party, check the child count and enter ages from 0 to 17, separated by commas.';
+  }
   const missing = missingTripBasics({
-    departure_from: airport || origin('Leaving from')[0],
+    departure_from: departure,
     countries: Array.from(groups.get('Destinations')?.values() ?? [])
       .flatMap(group => group.choices.map(choice => choice.code)),
     city: origin('Region, city or neighborhood')[0] || origin('Going to')[0],

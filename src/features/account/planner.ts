@@ -1,0 +1,50 @@
+import type { sections } from './sections';
+import type { SavedTrip } from './saved-trips';
+
+export const empty = {
+  budget: 0,
+  spent: 0,
+  hidden: false,
+  dark: false,
+  compact: false,
+  reminders: true,
+  friends: [] as string[],
+  notes: [] as string[],
+  plan: '',
+  data: 0,
+  left: 0,
+  featured: '',
+  collapsed: false,
+  preferences: {} as Record<string, string>,
+  expenses: [] as { name: string; category: string; amount: number; date: string }[],
+  bills: [] as { name: string; amount: number; date: string }[],
+};
+export type Planner = typeof empty;
+export type Edit = (patch: Partial<Planner>) => void;
+export type Section = (typeof sections)[number][0];
+export const money = (cents: number) =>
+  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const park = '/images/park-guell.jpg';
+export const inspiration: SavedTrip = {
+  id: 'example',
+  destination: 'Barcelona',
+  country: 'Spain',
+  image: park,
+  name: 'A day in Barcelona',
+  savedAt: 0,
+  website: undefined,
+  days: [
+    {
+      date: '',
+      stops: [
+        { name: 'Park Güell', info: '09:00 · Timed entry · 2 hours', image: park },
+        { name: 'Lunch in El Born', info: '12:30 · Tapas · 1 hour', image: '/images/lunch.jpg' },
+        {
+          name: 'Live jazz at Jamboree',
+          info: '20:00 · Live music · 90 minutes',
+          image: '/images/jazz.jpg',
+        },
+      ],
+    },
+  ],
+};

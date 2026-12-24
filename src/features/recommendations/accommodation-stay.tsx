@@ -1,6 +1,9 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { useContext, useEffect, useState, useRef, type ReactNode } from 'react';
+import { TravelerId } from './traveler-id';
+import { savedPrefix, savedTrip } from '@/features/account/saved-trips';
 import { AccommodationDetails, roomCards, RoomRateLink } from './accommodation-details';
 import { AccommodationPhoto } from './accommodation-photo';
+import { NearbyStays, type NearbyOptions } from './nearby-stays';
 import { locationOf, type Recommendation } from './types';
 
 import { Icon } from '@/components/ui/icon';
@@ -10,6 +13,7 @@ export function AccommodationStay({
   matches,
   alternative,
   showBar,
+  nearby,
   close,
   children,
 }: {
@@ -17,12 +21,15 @@ export function AccommodationStay({
   matches: Recommendation[];
   alternative: boolean;
   showBar: boolean;
+  nearby?: NearbyOptions;
   close: () => void;
   children: ReactNode;
 }) {
+  const traveler = useContext(TravelerId);
+  const key = savedPrefix(traveler ?? 'guest') + match.id;
   const [saved, setSaved] = useState(() => {
     try {
-      return localStorage.getItem('travelwise:saved:' + match.id) !== null;
+      return localStorage.getItem(key) !== null;
     } catch {
       return false;
     }
@@ -42,18 +49,9 @@ export function AccommodationStay({
     return () => observer.disconnect();
   }, []);
   function save() {
-    const key = 'travelwise:saved:' + match.id;
     try {
       if (saved) localStorage.removeItem(key);
-      else
-        localStorage.setItem(
-          key,
-          JSON.stringify({
-            name: match.accommodation?.name,
-            destination: match.destination,
-            website: match.accommodation?.website,
-          }),
-        );
+      else localStorage.setItem(key, JSON.stringify(savedTrip(match)));
       setSaved(!saved);
     } catch {
       window.alert('Saving a stay requires browser storage.');
@@ -89,6 +87,11 @@ export function AccommodationStay({
   const country = /^[A-Z]{2}$/.test(match.country)
     ? new Intl.DisplayNames(['en'], { type: 'region' }).of(match.country)
     : match.country;
+  const region =
+    nearby &&
+    hotel.regions?.findLast(
+      (name) => name !== country && !destination.includes(name) && !name.includes('/'),
+    );
   const rating =
     hotel.rating_out_of_five == null ? null : Number(hotel.rating_out_of_five.toFixed(2));
   const site = hotel.details?.official_site;
@@ -117,7 +120,10 @@ export function AccommodationStay({
       {rating != null && (
         <>
           <Icon name="star" />
-          <b>{rating} / 5</b>
+          <b aria-label={rating + ' out of 5'}>
+            {rating}
+            {!nearby && ' / 5'}
+          </b>
         </>
       )}
       {!!reviews && (
@@ -159,10 +165,18 @@ export function AccommodationStay({
           <Icon name="chevron" />
           {country}
           <Icon name="chevron" />
+          {region && (
+            <>
+              {region}
+              <Icon name="chevron" />
+            </>
+          )}
           <b>{destination}</b>
-          <a href="#xother" className="link">
-            {label} {matches.indexOf(match) + 1} of {matches.length}
-          </a>
+          {!nearby && (
+            <a href="#xother" className="link">
+              {label} {matches.indexOf(match) + 1} of {matches.length}
+            </a>
+          )}
         </div>
         <div className="stay-heading">
           <div className="row mobile-meta">
@@ -179,15 +193,17 @@ export function AccommodationStay({
           </div>
           <div className="flex meta">
             <span className="flex desktop-meta">
-              {reviewLink} {type} ·
+              {reviewLink} {nearby && (rating != null || !!reviews) ? '· ' : ''}
+              {type} ·
             </span>
             <Icon name="pin" />
-            {destination}, {country}
+            {[destination, region, country].filter(Boolean).join(', ')}
             {locationOf(match) && (
               <a href="#location" className="link">
                 View location
               </a>
             )}
+            {nearby && <NearbyStays match={match} matches={matches} options={nearby} />}
           </div>
         </div>
         <div className="mhero">

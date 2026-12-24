@@ -4,6 +4,7 @@ import { type Recommendation, type FlightLeg, type Route } from './types';
 import { Icon } from '@/components/ui/icon';
 import { TripComparison } from './trip-comparison';
 import { AccommodationStay } from './accommodation-stay';
+import type { NearbyOptions } from './nearby-stays';
 import { DailyItinerary } from './daily-itinerary';
 
 const usd = new Intl.NumberFormat('en-US', {
@@ -73,18 +74,25 @@ const missingLabels: Record<string, string> = {
 
 export function RecommendationPage({
   matches,
+  nearby,
   close,
-  alternative = false,
+  alternative: defaultAlternative = false,
   unverified = [],
   notes = [],
 }: {
   matches: Recommendation[];
+  nearby?: NearbyOptions;
   close: () => void;
   alternative?: boolean;
   unverified?: string[];
   notes?: string[];
 }) {
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(() =>
+    Math.max(
+      0,
+      matches.findIndex((stay) => stay.id === nearby?.result.selectedStayId),
+    ),
+  );
   const [activeTab, setTab] = useState(0);
   const dock = useRef<HTMLDivElement>(null);
   const doc = () => dock.current?.ownerDocument;
@@ -117,6 +125,7 @@ export function RecommendationPage({
     } else doc()?.getElementById(id)?.scrollIntoView();
   }
   const match = matches[selected];
+  const alternative = match.nearbyAlternative ?? defaultAlternative;
   const count = matches.length + (matches.length === 1 ? ' trip' : ' trips');
   const gaps = [
     ...new Set([
@@ -147,6 +156,15 @@ export function RecommendationPage({
         key={match.id}
         match={match}
         matches={matches}
+        nearby={
+          nearby && {
+            ...nearby,
+            replace(origin, replacement) {
+              nearby.replace(origin, replacement);
+              requestAnimationFrame(() => go('stay'));
+            },
+          }
+        }
         close={close}
         alternative={alternative}
         showBar={activeTab === 0}
@@ -182,7 +200,7 @@ export function RecommendationPage({
         </div>
         <details>
           <summary>Sources & planning assumptions</summary>
-          {[...new Set([...(match.flags ?? []), ...notes])].map((note) => (
+          {[...new Set([...(match.flags ?? []), ...(match.nearbyNotes ?? notes)])].map((note) => (
             <p key={note}>{note}</p>
           ))}
         </details>

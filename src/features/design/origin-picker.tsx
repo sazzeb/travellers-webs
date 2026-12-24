@@ -79,7 +79,10 @@ export function OriginPicker({
       className="origin-picker"
       style={{ ...style, position: 'absolute', overflow: 'visible', zIndex: open ? 5 : 1 }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) close();
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          if (editing && draft.trim()) save();
+          else close();
+        }
       }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') close();

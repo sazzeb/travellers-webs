@@ -23,17 +23,10 @@ function currentPostcard() {
   return cached;
 }
 
-export function VisitorPostcardText({
-  layer,
-  field,
-  postal = false,
-}: {
-  layer: DesignLayer;
-  field: 'city' | 'country' | 'region' | 'temperature' | 'culture';
-  postal?: boolean;
-}) {
+export function useVisitorPostcard(enabled = true) {
   const [card, setCard] = useState<Postcard>();
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     const update = () =>
       currentPostcard().then((value) => {
@@ -45,7 +38,20 @@ export function VisitorPostcardText({
       active = false;
       window.clearInterval(interval);
     };
-  }, []);
+  }, [enabled]);
+  return card;
+}
+
+export function VisitorPostcardText({
+  layer,
+  field,
+  postal = false,
+}: {
+  layer: DesignLayer;
+  field: 'city' | 'country' | 'region' | 'temperature' | 'culture';
+  postal?: boolean;
+}) {
+  const card = useVisitorPostcard();
   const value = postal
     ? (card?.country && card[field].toUpperCase()) || ''
     : (card?.[field] ?? '…');

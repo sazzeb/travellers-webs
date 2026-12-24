@@ -1,3 +1,4 @@
+import { SessionBoundary } from '@/features/auth/session-boundary';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { verifiedSession } from '@/features/auth/platform-session';
@@ -9,8 +10,18 @@ async function AuthEntry({ searchParams }: Props) {
   const [token, params] = await Promise.all([verifiedSession(), searchParams]);
   const screen =
     typeof params.screen === 'string' && /^\d+:\d+$/.test(params.screen) ? params.screen : '';
-  if (token) redirect(screen ? '/search?screen=' + encodeURIComponent(screen) : '/search');
-  return <SignIn screen={screen} googleError={params.error === 'google'} />;
+  if (token) redirect('/account');
+  return (
+    <>
+      <SessionBoundary scope={null} />
+      <SignIn
+        linkRequired={params.error === 'link'}
+        revocationError={params.error === 'revocation'}
+        screen={screen}
+        googleError={params.error === 'google'}
+      />
+    </>
+  );
 }
 
 export default function Page(props: Props) {

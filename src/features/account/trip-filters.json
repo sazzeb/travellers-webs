@@ -1,0 +1,984 @@
+[
+  {
+    "name": "Origin & destination",
+    "title": "Where are you headed?",
+    "info": "Start with your departure point and the place you want to explore.",
+    "fields": []
+  },
+  {
+    "name": "Dates & duration",
+    "title": "What are your travel dates?",
+    "info": "Choose both dates. Your return can be up to 60 days after departure.",
+    "fields": []
+  },
+  {
+    "name": "Travel party",
+    "title": "Who’s coming along?",
+    "info": "Adjust the party size and choose who you are traveling with.",
+    "fields": [
+      {
+        "label": "Party type",
+        "kind": "one",
+        "choices": [
+          "Solo",
+          "Couple",
+          "Family",
+          "Friends",
+          "Group",
+          "Work trip"
+        ]
+      },
+      {
+        "label": "Adults",
+        "kind": "field",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "label": "Children",
+        "kind": "field",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "label": "Infants",
+        "kind": "field",
+        "choices": [
+          "0",
+          "1",
+          "2"
+        ]
+      },
+      {
+        "label": "Rooms",
+        "kind": "field",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
+      {
+        "label": "Rooms & beds",
+        "kind": "field",
+        "choices": [
+          "Private room",
+          "Twin beds",
+          "Double bed"
+        ]
+      },
+      {
+        "label": "Children’s ages at time of travel",
+        "kind": "field",
+        "choices": [
+          "3 years",
+          "6 years",
+          "10 years"
+        ]
+      },
+      {
+        "label": "Pets & assistance",
+        "kind": "multi",
+        "choices": [
+          "Pets",
+          "Service animals",
+          "Mobility assistance",
+          "Accessible room"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Budget & currency",
+    "title": "What feels comfortable?",
+    "info": "Choose a currency and tell us how to interpret your budget.",
+    "fields": []
+  },
+  {
+    "name": "Accommodation",
+    "title": "Where would you like to stay?",
+    "info": "Choose stay types first, then set the practical requirements.",
+    "fields": [
+      {
+        "label": "Stay type",
+        "kind": "multi",
+        "choices": [
+          "Hotel",
+          "Boutique hotel",
+          "Resort",
+          "Apartment",
+          "Serviced apartment",
+          "Vacation rental",
+          "Hostel",
+          "Guesthouse",
+          "Bed & breakfast",
+          "Homestay",
+          "Cabin",
+          "Villa",
+          "Farm stay",
+          "Campsite",
+          "Glamping",
+          "RV site",
+          "All-inclusive resort"
+        ]
+      },
+      {
+        "label": "Room & facilities",
+        "kind": "multi",
+        "choices": [
+          "Private room",
+          "Entire place",
+          "Dorm bed",
+          "Kitchen",
+          "Breakfast",
+          "Wi-Fi",
+          "Pool",
+          "Laundry",
+          "Parking",
+          "Workspace",
+          "Family rooms"
+        ]
+      },
+      {
+        "label": "Requirements",
+        "kind": "multi",
+        "choices": [
+          "Step-free room",
+          "Pet friendly",
+          "Free cancellation",
+          "Pay at property",
+          "Near transit",
+          "Rating 4+",
+          "Include fees",
+          "Unknown price OK"
+        ]
+      },
+      {
+        "label": "More · Accommodation",
+        "kind": "multi",
+        "choices": [
+          "No preference"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Transportation",
+    "title": "How do you like to get around?",
+    "info": "Set long-distance and local travel preferences independently.",
+    "fields": [
+      {
+        "label": "Getting to the destination",
+        "kind": "multi",
+        "choices": [
+          "Flight",
+          "Train",
+          "Bus or coach",
+          "Drive",
+          "Ferry",
+          "Cruise",
+          "Multimodal"
+        ]
+      },
+      {
+        "label": "Getting around",
+        "kind": "multi",
+        "choices": [
+          "Walk",
+          "Bike",
+          "Public transit",
+          "Rideshare",
+          "Taxi",
+          "Rental car",
+          "Airport shuttle",
+          "Private transfer",
+          "Ferry"
+        ]
+      },
+      {
+        "label": "Route limits",
+        "kind": "multi",
+        "choices": [
+          "Direct only",
+          "1 connection max",
+          "Flexible airports",
+          "Avoid overnight routes",
+          "Max travel time",
+          "Max walking distance",
+          "Accessible transfer",
+          "Luggage included"
+        ]
+      },
+      {
+        "label": "Trip model",
+        "kind": "one",
+        "choices": [
+          "Round trip",
+          "One way",
+          "Multi-city",
+          "Open jaw"
+        ]
+      },
+      {
+        "label": "More · Transportation",
+        "kind": "multi",
+        "choices": [
+          "Plane",
+          "Car",
+          "Walkable neighborhoods"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Activities",
+    "title": "When do activities fit your day?",
+    "info": "Set preferred activity hours in the destination’s local time.",
+    "fields": [
+      {
+        "label": "Suggested windows",
+        "kind": "multi",
+        "choices": [
+          "Any time",
+          "Early morning · 06–09",
+          "Morning · 09–12",
+          "Afternoon · 12–17",
+          "Evening · 17–21",
+          "Late night · 21–02",
+          "Custom hours"
+        ]
+      },
+      {
+        "label": "Duration & buffer",
+        "kind": "multi",
+        "choices": [
+          "Under 1 hour",
+          "1–2 hours",
+          "Half day",
+          "Full day",
+          "30-min buffer",
+          "Avoid back-to-back"
+        ]
+      },
+      {
+        "label": "Availability rules",
+        "kind": "multi",
+        "choices": [
+          "Weekdays",
+          "Weekends",
+          "Open during my window",
+          "Show unknown hours",
+          "Hide unknown hours"
+        ]
+      },
+      {
+        "label": "Earliest start",
+        "kind": "field",
+        "choices": [
+          "09:00",
+          "12:00",
+          "17:00"
+        ]
+      },
+      {
+        "label": "Latest start",
+        "kind": "field",
+        "choices": [
+          "12:00",
+          "17:00",
+          "21:00"
+        ]
+      },
+      {
+        "label": "Days of week",
+        "kind": "multi",
+        "choices": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ]
+      },
+      {
+        "label": "More · Activities",
+        "kind": "multi",
+        "choices": [
+          "Guided walks",
+          "Museums",
+          "Local markets",
+          "Hidden gems",
+          "Family activities"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shopping",
+    "title": "What do you like to shop for?",
+    "info": "Find the places you want to browse and decide how much to spend.",
+    "fields": [
+      {
+        "label": "Store or market",
+        "kind": "multi",
+        "choices": [
+          "Local markets",
+          "Farmers markets",
+          "Flea markets",
+          "Vintage & thrift",
+          "Independent boutiques",
+          "Department stores",
+          "Malls",
+          "Outlets",
+          "Duty free",
+          "Night markets"
+        ]
+      },
+      {
+        "label": "What to buy",
+        "kind": "multi",
+        "choices": [
+          "Crafts & ceramics",
+          "Souvenirs",
+          "Fashion",
+          "Books & records",
+          "Local food",
+          "Jewelry",
+          "Antiques",
+          "Outdoor gear"
+        ]
+      },
+      {
+        "label": "Visit preferences",
+        "kind": "multi",
+        "choices": [
+          "Open on trip dates",
+          "Open during my hours",
+          "Walkable",
+          "Step-free entrance",
+          "Locally made",
+          "Tax-free shopping",
+          "Indoor"
+        ]
+      },
+      {
+        "label": "Purchase budget",
+        "kind": "one",
+        "choices": [
+          "No cap",
+          "Under $25",
+          "Under $50",
+          "Under $100",
+          "Custom amount"
+        ]
+      },
+      {
+        "label": "More · Shopping",
+        "kind": "multi",
+        "choices": [
+          "Independent shops",
+          "Vintage",
+          "Craft markets",
+          "Design stores",
+          "Not a priority"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Culture & history",
+    "title": "What stories draw you in?",
+    "info": "Filter for the stories, collections, and traditions you want to explore.",
+    "fields": [
+      {
+        "label": "Site or experience",
+        "kind": "multi",
+        "choices": [
+          "UNESCO heritage",
+          "Museums",
+          "Art galleries",
+          "Historic districts",
+          "Architecture",
+          "Monuments",
+          "Archaeology",
+          "Religious sites",
+          "Living traditions",
+          "Performing arts",
+          "Memorials",
+          "Local festivals",
+          "Cultural workshops"
+        ]
+      },
+      {
+        "label": "How to visit",
+        "kind": "multi",
+        "choices": [
+          "Self-guided",
+          "Local guide",
+          "Audio guide",
+          "Small group",
+          "Private tour",
+          "Family friendly",
+          "Language options"
+        ]
+      },
+      {
+        "label": "Access & ticketing",
+        "kind": "multi",
+        "choices": [
+          "Free entry",
+          "Timed entry",
+          "Skip the line",
+          "Step-free route",
+          "Quiet hours",
+          "Allow unverified hours"
+        ]
+      },
+      {
+        "label": "More · Culture & history",
+        "kind": "multi",
+        "choices": [
+          "Historic sites",
+          "Local traditions"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Activities & recreation",
+    "title": "How do you spend a free afternoon?",
+    "info": "Pick the activities you enjoy and how active you want the trip to be.",
+    "fields": [
+      {
+        "label": "Outdoor activities",
+        "kind": "multi",
+        "choices": [
+          "Hiking",
+          "Cycling",
+          "Kayaking",
+          "Snorkeling",
+          "Diving",
+          "Surfing",
+          "Skiing",
+          "Climbing",
+          "Wildlife viewing",
+          "Gardens",
+          "Beaches",
+          "Boat tours",
+          "Scenic drives"
+        ]
+      },
+      {
+        "label": "Indoor & social",
+        "kind": "multi",
+        "choices": [
+          "Classes & workshops",
+          "Escape rooms",
+          "Theme parks",
+          "Games & arcades",
+          "Spas",
+          "Photography",
+          "Family attractions",
+          "Sports venues"
+        ]
+      },
+      {
+        "label": "Effort, equipment & access",
+        "kind": "multi",
+        "choices": [
+          "Easy",
+          "Moderate",
+          "Challenging",
+          "Equipment included",
+          "Beginner friendly",
+          "Group activity",
+          "Solo friendly",
+          "Step-free"
+        ]
+      },
+      {
+        "label": "Typical duration",
+        "kind": "multi",
+        "choices": [
+          "Under 1 hour",
+          "1–2 hours",
+          "Half day",
+          "Full day",
+          "Multi-day"
+        ]
+      },
+      {
+        "label": "More · Activities & recreation",
+        "kind": "multi",
+        "choices": [
+          "Water sports",
+          "Easy walks"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Food & drink",
+    "title": "What’s on your menu?",
+    "info": "Look for local favorites, dietary fit, and the kind of meal you want.",
+    "fields": [
+      {
+        "label": "Food experiences",
+        "kind": "multi",
+        "choices": [
+          "Local cuisine",
+          "Street food",
+          "Food tours",
+          "Cafés",
+          "Bakeries",
+          "Pubs",
+          "Fine dining",
+          "Cooking classes",
+          "Farmers markets",
+          "Tea & coffee",
+          "Vineyards"
+        ]
+      },
+      {
+        "label": "Dietary needs",
+        "kind": "multi",
+        "choices": [
+          "Vegetarian",
+          "Vegan",
+          "Halal",
+          "Kosher",
+          "Gluten-free",
+          "Allergy information",
+          "Alcohol-free"
+        ]
+      },
+      {
+        "label": "Meal & access",
+        "kind": "multi",
+        "choices": [
+          "Breakfast",
+          "Lunch",
+          "Dinner",
+          "Late-night",
+          "Takeout",
+          "Reservations",
+          "Outdoor seats",
+          "Step-free"
+        ]
+      },
+      {
+        "label": "More · Food & drink",
+        "kind": "multi",
+        "choices": [
+          "Local restaurants",
+          "Coffee shops"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Events & nightlife",
+    "title": "What brings you out at night?",
+    "info": "Search events with known dates and manage uncertain times separately.",
+    "fields": [
+      {
+        "label": "Event type",
+        "kind": "multi",
+        "choices": [
+          "Concerts",
+          "Festivals",
+          "Theatre",
+          "Comedy",
+          "Sports",
+          "Exhibitions",
+          "Conferences",
+          "Conventions",
+          "Community events",
+          "Nightclubs",
+          "Live music",
+          "Family shows"
+        ]
+      },
+      {
+        "label": "Practical filters",
+        "kind": "multi",
+        "choices": [
+          "In my trip window",
+          "Known start time",
+          "Free admission",
+          "Accessible seating",
+          "Age restrictions",
+          "Indoor",
+          "Outdoor",
+          "Ticketed"
+        ]
+      },
+      {
+        "label": "Time preferences",
+        "kind": "multi",
+        "choices": [
+          "Matinee",
+          "Evening",
+          "Late night",
+          "Include unverified times"
+        ]
+      },
+      {
+        "label": "More · Events & nightlife",
+        "kind": "multi",
+        "choices": [
+          "Theater",
+          "Quiet evenings",
+          "Night markets"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Nature & outdoors",
+    "title": "Where do you want fresh air?",
+    "info": "Balance landscapes, climate and an indoor alternative.",
+    "fields": [
+      {
+        "label": "Landscape",
+        "kind": "multi",
+        "choices": [
+          "National parks",
+          "Beaches",
+          "Mountains",
+          "Lakes",
+          "Forests",
+          "Desert",
+          "Waterfalls",
+          "Nature reserves",
+          "Botanical gardens",
+          "Coastal walks"
+        ]
+      },
+      {
+        "label": "Experience",
+        "kind": "multi",
+        "choices": [
+          "Wildlife",
+          "Birdwatching",
+          "Stargazing",
+          "Photography",
+          "Picnic",
+          "Gardens",
+          "Scenic rail"
+        ]
+      },
+      {
+        "label": "Weather comfort",
+        "kind": "multi",
+        "choices": [
+          "Warm",
+          "Mild",
+          "Cool",
+          "Snow okay",
+          "Avoid heavy rain",
+          "Avoid heat",
+          "Indoor fallback"
+        ]
+      },
+      {
+        "label": "More · Nature & outdoors",
+        "kind": "multi",
+        "choices": [
+          "Parks & gardens"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Wellness & relaxation",
+    "title": "How would you like to unwind?",
+    "info": "Find slower activities and low-stimulation places.",
+    "fields": [
+      {
+        "label": "Experiences",
+        "kind": "multi",
+        "choices": [
+          "Spas",
+          "Thermal baths",
+          "Yoga",
+          "Meditation",
+          "Wellness retreat",
+          "Swimming",
+          "Quiet gardens",
+          "Beach time"
+        ]
+      },
+      {
+        "label": "Environment",
+        "kind": "multi",
+        "choices": [
+          "Quiet hours",
+          "Adults-only",
+          "Private access",
+          "Small groups",
+          "Indoor backup",
+          "Step-free route"
+        ]
+      },
+      {
+        "label": "More · Wellness & relaxation",
+        "kind": "multi",
+        "choices": [
+          "Spa",
+          "Hot springs",
+          "Quiet retreats",
+          "Unscheduled time"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Accessibility",
+    "title": "What access features do you need?",
+    "info": "Choose the details that matter. Missing fields always show as unverified.",
+    "fields": [
+      {
+        "label": "Movement & facilities",
+        "kind": "multi",
+        "choices": [
+          "Step-free entrance",
+          "Wheelchair-accessible route",
+          "Accessible toilet",
+          "Elevator",
+          "Accessible parking",
+          "Transfer assistance",
+          "Accessible room"
+        ]
+      },
+      {
+        "label": "Sensory & communication",
+        "kind": "multi",
+        "choices": [
+          "Quiet hours",
+          "Low-stimulation spaces",
+          "Audio description",
+          "Captions",
+          "Sign-language support",
+          "Service animals",
+          "Verified language support"
+        ]
+      },
+      {
+        "label": "Evidence",
+        "kind": "multi",
+        "choices": [
+          "Verified details only",
+          "Show unverified separately",
+          "Ask provider",
+          "Save as must-have"
+        ]
+      },
+      {
+        "label": "More · Accessibility",
+        "kind": "multi",
+        "choices": [
+          "Step-free access",
+          "Accessible bathrooms",
+          "Short walking distances",
+          "Sensory-friendly",
+          "No preference"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Practical needs",
+    "title": "What makes a trip run smoothly?",
+    "info": "Narrow results for what matters to your travel party.",
+    "fields": [
+      {
+        "label": "Traveling with",
+        "kind": "multi",
+        "choices": [
+          "Children",
+          "Infants",
+          "Older travelers",
+          "Pets",
+          "Group of friends",
+          "Work travel"
+        ]
+      },
+      {
+        "label": "Practical preferences",
+        "kind": "multi",
+        "choices": [
+          "Near medical services",
+          "Public restrooms",
+          "Luggage storage",
+          "Reliable Wi-Fi",
+          "Remote-work space",
+          "Low walking distance",
+          "Free cancellation",
+          "Pay at arrival"
+        ]
+      },
+      {
+        "label": "Search visibility",
+        "kind": "multi",
+        "choices": [
+          "Show free places",
+          "Show verified hours",
+          "Keep indoor alternatives",
+          "Prefer less crowded places"
+        ]
+      },
+      {
+        "label": "More · Practical needs",
+        "kind": "multi",
+        "choices": [
+          "Laundry",
+          "Kitchen",
+          "Family-friendly",
+          "Pet-friendly"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Trip style",
+    "title": "What’s your travel style?",
+    "info": "Borrow a starting point and customize the rest.",
+    "fields": [
+      {
+        "label": "Travel style",
+        "kind": "multi",
+        "choices": [
+          "City break",
+          "Beach escape",
+          "Road trip",
+          "Nature getaway",
+          "Culture trip",
+          "Food trip",
+          "Shopping break",
+          "Wellness",
+          "Adventure",
+          "Family holiday",
+          "Honeymoon",
+          "Work & leisure",
+          "Multi-city"
+        ]
+      },
+      {
+        "label": "Pace",
+        "kind": "one",
+        "choices": [
+          "Relaxed",
+          "Balanced",
+          "Packed"
+        ]
+      },
+      {
+        "label": "Preferences",
+        "kind": "multi",
+        "choices": [
+          "Hidden gems",
+          "Popular sights",
+          "Less walking",
+          "More downtime",
+          "Guided",
+          "Independent"
+        ]
+      },
+      {
+        "label": "More · Trip style",
+        "kind": "multi",
+        "choices": [
+          "Slow & unhurried",
+          "A little of everything",
+          "Packed with adventure",
+          "Local immersion",
+          "Spontaneous"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Must-haves & exclusions",
+    "title": "What should we prioritize or avoid?",
+    "info": "Use requirements to exclude results and preferences to rank them.",
+    "fields": [
+      {
+        "label": "Must have",
+        "kind": "field",
+        "choices": [
+          "Within total trip budget",
+          "Step-free entrance"
+        ]
+      },
+      {
+        "label": "Preferred",
+        "kind": "field",
+        "choices": [
+          "Markets, culture and morning activities"
+        ]
+      },
+      {
+        "label": "Exclude",
+        "kind": "field",
+        "choices": [
+          "Overnight transport",
+          "Strenuous activities",
+          "Specific categories"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Search rules",
+    "title": "How should missing details be handled?",
+    "info": "Choose what happens when hours, eligibility or access details cannot be confirmed.",
+    "fields": [
+      {
+        "label": "If a field is missing",
+        "kind": "one",
+        "choices": [
+          "Show as needs review",
+          "Hide for strict filters"
+        ]
+      },
+      {
+        "label": "Accessibility evidence",
+        "kind": "one",
+        "choices": [
+          "Show unverified separately",
+          "Verified access only"
+        ]
+      },
+      {
+        "label": "Unknown starting times",
+        "kind": "one",
+        "choices": [
+          "Show separately unless required",
+          "Hide unknown hours"
+        ]
+      },
+      {
+        "label": "More · Search rules",
+        "kind": "multi",
+        "choices": [
+          "Stay within budget",
+          "Flexible destination",
+          "Flexible dates",
+          "Direct travel only"
+        ]
+      }
+    ]
+  }
+]

@@ -1,10 +1,13 @@
 'use server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { accountRequest, sessionKey } from '@/features/auth/platform-session';
+import { clearSession, sessionKey, setSession, validToken } from '@/features/auth/session-cookie';
+import { accountRequest } from '@/features/auth/platform-session';
 
 export async function authenticate(_: { error: string; challenge: string }, data: FormData) {
   const mode = data.get('mode');
+  if (!['signup', 'verify-signup', 'verify', 'password', 'email'].includes(String(mode)))
+    return { challenge: '', error: 'Invalid sign-in request.' };
   const challenge = String(data.get('challenge') || '');
   const email = String(data.get('email') || '').trim();
   const signup = mode === 'signup';
@@ -68,40 +71,40 @@ export async function authenticate(_: { error: string; challenge: string }, data
       return { challenge: '', error: '', verified: true };
     if (!verifying && !password && typeof result.challenge_id === 'string')
       return { challenge: result.challenge_id as string, error: '' };
-    if (typeof result.access_token !== 'string' || !result.access_token) throw new Error();
-    (await cookies()).set(sessionKey, result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: Math.min(Number(result.expires_in) || 86400, 86400),
-    });
+    if (!password && mode !== 'verify') throw new Error();
+    setSession(await cookies(), result);
   } catch {
     return { challenge, error: 'Sign-in service unavailable. Please try again.' };
   }
-  const screen = String(data.get('screen') || '');
-  return {
-    challenge: '',
-    error: '',
-    destination: /^\d+:\d+$/.test(screen)
-      ? '/search?screen=' + encodeURIComponent(screen)
-      : '/search',
-  };
+  return { challenge: '', error: '', destination: '/account' };
 }
 
-export async function signOut() {
+async function endSession(everywhere: boolean) {
   const jar = await cookies();
   const token = jar.get(sessionKey)?.value;
+  let failed = false;
   try {
-    if (token)
-      await accountRequest('logout', {
+    if (validToken(token)) {
+      const response = await accountRequest(everywhere ? 'logout-all' : 'logout', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token },
       });
+      failed = !response.ok && (everywhere || response.status !== 401);
+    } else {
+      failed = everywhere;
+    }
   } catch {
-    // A platform outage must not keep this browser signed in.
+    failed = true;
   } finally {
-    jar.delete(sessionKey);
+    clearSession(jar);
   }
-  redirect('/auth');
+  redirect(failed ? '/auth?error=revocation' : '/auth');
+}
+
+export async function signOut() {
+  await endSession(false);
+}
+
+export async function signOutEverywhere() {
+  await endSession(true);
 }

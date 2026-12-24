@@ -14,12 +14,14 @@ function searchable(name: string) {
 }
 
 export function DestinationPicker({
+  guest = false,
   country,
   variables,
   dark,
   onClose,
   onConfirm,
 }: {
+  guest?: boolean;
   country: { code: string; name: string };
   variables: DesignVariables;
   dark: boolean;
@@ -49,8 +51,8 @@ export function DestinationPicker({
 
   useEffect(() => {
     const controller = new AbortController();
-    const url =
-      '/api/platform/api/v1/trips/search/locations?country=' + encodeURIComponent(country.code);
+    const directory = guest ? 'destinations' : 'trips/search';
+    const url = '/api/platform/api/v1/' + directory + '/locations?country=' + encodeURIComponent(country.code);
     fetch(url, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Location lookup failed');
@@ -63,7 +65,7 @@ export function DestinationPicker({
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [country.code, attempt]);
+  }, [country.code, attempt, guest]);
 
   // Some small countries have no first-level divisions. Go straight to their cities.
   const current = choosingCity

@@ -90,7 +90,9 @@ function isPlatformWrite(input: RequestInfo | URL, init?: RequestInit) {
   // Account actions (including sign-out) POST to the current Next page.
   return (
     method === 'POST' &&
-    (url.pathname === '/auth' || url.pathname === '/search') &&
+    (url.pathname === '/auth' ||
+      url.pathname === '/search' ||
+      /^\/account(?:\/|$)/.test(url.pathname)) &&
     new Headers(init?.headers ?? request?.headers).has('Next-Action')
   );
 }
@@ -101,7 +103,22 @@ export function trackPlatformRequests(fetcher: typeof fetch): typeof fetch {
     const finish = beginRequest();
     let received = false;
     try {
-      const response = await fetcher(input, init);
+      // Bound a stalled browser-to-Next action as well as the upstream API call.
+      // Trip searches have a separate, longer deadline.
+      const request = input instanceof Request ? input : undefined;
+      const action = new Headers(init?.headers ?? request?.headers).has('Next-Action');
+      const signal = init?.signal ?? request?.signal;
+      const timeout = action ? AbortSignal.timeout(30000) : null;
+      const response = await fetcher(
+        input,
+        timeout
+          ? {
+              ...init,
+              signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            }
+          : init,
+      );
+      if (response.status === 401) window.dispatchEvent(new Event('travelwise:unauthorized'));
       received = true;
       return response;
     } finally {

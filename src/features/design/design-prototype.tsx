@@ -7,10 +7,13 @@ import { findBrief, searchBlockReason, selectedGroups, singleCountry } from './t
 import { destinationActions } from './destination-selection';
 import { DestinationPicker } from './destination-picker';
 import { submitTrip } from './trip-search-request';
+import { stageGuestSearch } from './guest-search';
 import { saveSearch } from '../recommendations/search-result';
+import { currentSearchesPath } from '../account/sections';
 import { useDesignPrototype } from './use-design-prototype';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 import './design-prototype.scss';
+import { SiteHeader } from '@/components/layout/site-header';
 
 function useCanvasScale(width: number, inset = 0) {
   const [scale, setScale] = useState(1);
@@ -23,7 +26,7 @@ function useCanvasScale(width: number, inset = 0) {
   return scale;
 }
 
-function PrototypeDialog({
+export function PrototypeDialog({
   layer,
   variables,
   onAction,
@@ -94,14 +97,16 @@ export function DesignPrototype({
   initialScreen = '7:996',
   initialOverlay,
   accountForm,
-  accountControl,
+  travelerName,
+  scope = '',
 }: {
   initialScreen?: string;
   initialOverlay?: string;
   accountForm?: React.ReactNode;
-  accountControl?: React.ReactNode;
+  travelerName?: string | null;
+  scope?: string;
 }) {
-  const prototype = useDesignPrototype(initialScreen);
+  const prototype = useDesignPrototype(initialScreen, scope);
   const pending = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState('');
   const [searching, setSearching] = useState(false);
@@ -126,6 +131,8 @@ export function DesignPrototype({
       execute([{ kind: 'INTERNAL_NODE', target: initialOverlay, navigation: 'OVERLAY' }]);
     }
   }, [initialOverlay, currentScreen, execute]);
+  if (!prototype.screen && prototype.error && accountForm)
+    return <div className="tw-login-fallback">{accountForm}</div>;
   if (!prototype.screen)
     return (
       <div className="design-loading" role="status">
@@ -137,6 +144,15 @@ export function DesignPrototype({
     ? findBrief(screen) : undefined;
   const country = brief && singleCountry(selectedGroups(brief, prototype.variables));
   const search = async () => {
+    if (travelerName === null && !scope) {
+      try {
+        stageGuestSearch(screen, prototype.variables);
+        window.location.assign('/auth');
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : 'Could not keep your trip filters.');
+      }
+      return;
+    }
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
@@ -145,12 +161,13 @@ export function DesignPrototype({
     try {
       const result = await submitTrip(screen, prototype.variables, controller.signal);
       if (controller.signal.aborted) return;
-      const id = saveSearch(result);
-      history.replaceState({
-        ...history.state,
-        tripFilterSnapshot: { screen: screen.id, variables: prototype.variables },
-      }, '');
-      window.location.assign('/search/recommendations?result=' + id);
+      const id = saveSearch(result, scope);
+      try {
+        sessionStorage.setItem('travelwise:trip-filters', JSON.stringify({
+          scope, screen: screen.id, variables: prototype.variables,
+        }));
+      } catch { /* Saving the filters is optional once results have been saved. */ }
+      window.location.assign(currentSearchesPath(id));
     } catch (error) {
       if (!controller.signal.aborted)
         setNotice(error instanceof Error ? error.message : 'Trip search failed.');
@@ -161,10 +178,23 @@ export function DesignPrototype({
       }
     }
   }
-  const accountSlot = accountControl && screen.children?.find(child => child.name === 'Account access');
   const form = accountForm && screen.children?.find(child => child.name === 'Account form · Sign-in options');
+  const live = travelerName !== undefined;
+  const hero = screen.children?.find(child => child.name === 'Jumbotron');
+  const navigation = hero?.children ?? screen.children ?? [];
+  const activate = (label: string) => {
+    const click = navigation.find(item => item.name === label)?.interactions?.find(i => i.event === 'ON_CLICK');
+    if (click) prototype.execute(click.actions);
+  };
+  const theme = navigation.find(item => /^(moon|sun|Switch appearance|Dark mode|Light mode)$/i.test(item.name));
+  const content = (child: Layer) => child !== form && (!live || child.style.top >= 85 || child.style.height > 85);
+  const children = screen.children?.filter(content).map(child =>
+    live && child === hero ? { ...child, children: child.children?.filter(content) } : child);
   return (
     <>
+      {live && <SiteHeader name={travelerName} dark={screen.name.includes('Dark')}
+        toggleTheme={() => theme && activate(theme.name)}
+        navigate={hero ? activate : undefined} />}
       {notice && <div className="design-error trip-search-notice" role="status">
         {notice}
         <button type="button" onClick={() => {
@@ -178,10 +208,11 @@ export function DesignPrototype({
         </div>
       )}
       <div
-        className="design-viewport"
+        className={form ? "design-viewport tw-access" : "design-viewport"}
+        data-theme={screen.name.includes('Dark') ? 'dark' : 'light'}
         data-screen-id={screen.id}
         aria-busy={prototype.loading}
-        style={{ width: screen.style.width * scale, height: screen.style.height * scale }}
+        style={{ width: screen.style.width * scale, height: screen.style.height * scale, marginTop: live ? -85 * scale : undefined }}
       >
         <div
           className="design-canvas"
@@ -192,7 +223,7 @@ export function DesignPrototype({
           }}
         >
           <DesignLayer
-            layer={form ? { ...screen, children: screen.children?.filter(child => child !== form) } : screen}
+            layer={live || form ? { ...screen, children } : screen}
             variables={prototype.variables}
             onAction={prototype.execute}
             onSearch={search}
@@ -201,11 +232,11 @@ export function DesignPrototype({
             suppressTimers={prototype.reviewMode}
             root
           />
-          {form && <div className="design-layer" style={form.style}>{accountForm}</div>}
-          {accountSlot && <div className="design-layer signed-in-control" style={accountSlot.style}>{accountControl}</div>}
+          {form && <div className="design-layer tw-access-form" style={form.style}>{accountForm}</div>}
         </div>
       </div>
       {country && destinationStep && <DestinationPicker
+        guest={travelerName === null && !scope}
         key={country.code}
         country={country}
         variables={prototype.variables}

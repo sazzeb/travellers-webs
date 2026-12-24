@@ -21,6 +21,12 @@ test('one spinner follows a platform write through a full page load', async ({ p
   await expect(spinner).toBeVisible();
   await expect(spinner).toHaveCSS('pointer-events', 'none');
   await expect(spinner).toHaveCSS('background-image', /travelwise-spinner\.svg/);
+  const overlay = page.locator('[popover="manual"]').filter({ has: spinner });
+  const viewport = page.viewportSize()!;
+  expect(await overlay.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+  const box = (await spinner.boundingBox())!;
+  expect(box.x + box.width / 2).toBeCloseTo(viewport.width / 2, 0);
+  expect(box.y + box.height / 2).toBeCloseTo(viewport.height / 2, 0);
   expect((await asset).ok()).toBe(true);
   release();
   await request;

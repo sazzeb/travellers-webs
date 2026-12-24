@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useTransition, type FormEvent } from 'react';
-import Link from 'next/link';
+import { PasskeyButton } from '@/features/auth/passkey-button';
 import { trackGoogleNavigation } from '@/lib/request-progress';
 import { DesignPrototype } from '@/features/design/design-prototype';
-import { Icon } from '@/components/ui/icon';
 import { authenticate } from './actions';
 import './sign-in.scss';
 
@@ -30,7 +29,17 @@ function GoogleIcon() {
   );
 }
 
-export function SignIn({ screen, googleError }: { screen: string; googleError: boolean }) {
+export function SignIn({
+  screen,
+  googleError,
+  revocationError,
+  linkRequired,
+}: {
+  linkRequired?: boolean;
+  revocationError?: boolean;
+  screen: string;
+  googleError: boolean;
+}) {
   const [step, setStep] = useState<Step>('options');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -127,17 +136,30 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
             <GoogleIcon />
             Continue with Google
           </a>
+          {revocationError && (
+            <p role="alert">
+              Signed out of this browser. Server revocation could not be confirmed. Sign in again to
+              sign out of all devices.
+            </p>
+          )}
+          {linkRequired && (
+            <p role="alert">
+              Sign in with your existing method first, then link Google in Connected services.
+            </p>
+          )}
           {googleError && (
             <p role="alert">Google sign-in is unavailable. Try again or continue with email.</p>
           )}
-          <button className="choice apple" type="button" disabled title="Apple sign-in is not configured">
+          <button
+            className="choice apple"
+            type="button"
+            disabled
+            title="Apple sign-in is not configured"
+          >
             <span aria-hidden="true" className="apple-mark" />
             Continue with Apple
           </button>
-          <Link className="choice provider" href="/prototype?screen=103%3A77" prefetch={false}>
-            <Icon name="shield" />
-            Continue with a passkey
-          </Link>
+          <PasskeyButton />
           <button className="link" onClick={() => show('password')}>
             Sign in with a password
           </button>
@@ -349,5 +371,5 @@ export function SignIn({ screen, googleError }: { screen: string; googleError: b
       )}
     </section>
   );
-  return <DesignPrototype initialScreen="7:1942" accountForm={form} />;
+  return <DesignPrototype initialScreen="7:1942" travelerName={null} accountForm={form} />;
 }

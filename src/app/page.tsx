@@ -1,4 +1,4 @@
-import { DesignPrototype } from '@/features/design/design-prototype';
+import { DesignRoute } from '@/features/design/design-route';
 export default function HomePage() {
-  return <DesignPrototype />;
+  return <DesignRoute path="/" />;
 }

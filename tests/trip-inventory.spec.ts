@@ -15,13 +15,22 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
     page.on('console', (message) => {
       if (/same key|hydration failed/i.test(message.text())) errors.push(message.text());
     });
-    await page
-      .context()
-      .addCookies([{ name: 'travelwise_session', value: session!, url: host!, httpOnly: true }]);
+    await page.context().addCookies([
+      {
+        name: host!.startsWith('https:') ? '__Host-travelwise_session' : 'travelwise_session',
+        value: session!,
+        url: host!,
+        httpOnly: true,
+        secure: host!.startsWith('https:'),
+      },
+    ]);
     await page.goto(host + '/search', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/account\/trips\?tab=search/);
+    const panel = page.locator('.account-builder .account-step');
     const form = page.locator('[data-design-name$=" · Form"]');
-    const origin = page.getByLabel('Leaving from', { exact: true });
-    await origin.fill(strict ? 'IAH' : 'DFW');
+    const origin = form.getByRole('textbox', { name: 'Leaving from', exact: true });
+    const departure = strict ? 'IAH' : scenario === 'domestic' ? 'Argyle, Texas' : 'DFW';
+    await origin.fill(departure);
     await origin.press('Enter');
     if (scenario === 'domestic') {
       await form.locator('[data-design-name="North America · Continent radio"]').click();
@@ -38,7 +47,14 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       if (scenario === 'domestic' && name === 'Origin & destination · Form') {
         await page.getByRole('button', { name: /Any region/ }).click();
       }
-      await expect(form).not.toHaveAttribute('data-design-name', name!);
+      // Dates and budget transition to native account steps, not another design form.
+      await expect(panel.getByLabel('Jump to a filter')).toHaveValue(
+        name === 'Origin & destination · Form'
+          ? '1'
+          : name === 'Dates & duration · Form'
+            ? '2'
+            : '4',
+      );
     };
     await next();
     for (let i = 0; i < 2; i++) {
@@ -53,39 +69,53 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       await dialog.getByText('OK', { exact: true }).click();
     }
     await next();
-    await form.locator('[data-design-name="Option · Family"]').click();
+    await panel.getByRole('button', { name: 'Family', exact: true }).click();
     for (const [label, value] of Object.entries({
       Adults: '2',
       Children: '1',
       Infants: '0',
       Rooms: '1',
       'Rooms & beds': strict ? 'Twin beds' : 'Private room',
-      'Children’s ages at time of travel': strict ? '3 years' : '6 years',
+      'Children’s ages at time of travel': strict ? '3 years' : '6',
     }))
-      await form.getByLabel(label, { exact: true }).selectOption(value);
+      await panel.getByLabel(label, { exact: true }).fill(value);
     for (const label of ['Pets', 'Service animals'])
-      await form.locator('[data-design-name="Option · ' + label + '"]').click();
-    await next();
+      await panel.getByRole('button', { name: label, exact: true }).click();
+    await panel.getByRole('button', { name: 'Continue' }).click();
     await page.getByPlaceholder('Enter amount').fill('15000');
     await page.getByRole('button', { name: 'Travel budget', exact: true }).click();
     await next();
     const options = await page.request.get(host + '/api/platform/api/v1/trips/search/options');
     expect(options.ok()).toBeTruthy();
     const catalog = (await options.json()).filters as Record<string, Record<string, string[]>>;
+    const selected: Record<string, Record<string, string[]>> = {
+      TRAVEL_PARTY: {
+        'Rooms & beds': [strict ? 'Twin beds' : 'Private room'],
+        'Pets & assistance': ['Pets', 'Service animals'],
+      },
+    };
+    const extras: Record<string, string[]> = {};
     for (let step = 5; step <= 19; step++) {
-      const title = (await form.getAttribute('data-design-name'))!.split(' · ')[0];
+      const title = (await panel.locator('select option:checked').innerText()).split(' · ')[1];
       const key =
         title === 'Activities' ? 'ACTIVITY_TIMES' : title.toUpperCase().replace(/[^A-Z]+/g, '_');
       expect(catalog[key], title).toBeDefined();
       for (const [section, labels] of Object.entries(catalog[key])) {
         if (key === 'SEARCH_RULES' && ['Must have', 'Preferred', 'Exclude'].includes(section))
           continue;
-        const buttons = form.locator('[data-design-name^="Option · "]');
-        const available = await buttons.evaluateAll((nodes) =>
-          nodes.map((n) => n.getAttribute('data-design-name')!.slice(9)),
-        );
+        const group = panel.getByRole('group', { name: section });
+        if (
+          scenario === 'domestic' &&
+          (section === 'Earliest start' || section === 'Latest start')
+        ) {
+          const time = section === 'Earliest start' ? '09:35' : '15:10';
+          await group.getByLabel(section, { exact: true }).fill(time);
+          (selected[key] ??= {})[section] = [time];
+          continue;
+        }
+        const available = await group.getByRole('button').allTextContents();
         const choices = labels.filter((label) => available.includes(label));
-        if (!choices.length) continue;
+        expect(choices.length, key + '/' + section).toBeGreaterThan(0);
         const offset = strict ? 1 : 0;
         const pick: Record<string, string[]> = {
           'Suggested windows': ['Morning · 09–12', 'Afternoon · 12–17'],
@@ -104,26 +134,43 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
         };
         for (const value of pick[section] ??
           choices.slice(offset, offset + 2).concat(choices.length <= offset ? [choices[0]] : [])) {
-          const option = form.locator('[data-design-name="Option · ' + value + '"]').first();
-          if (await option.count()) await option.click();
+          const option = group.getByRole('button', { name: value, exact: true }).first();
+          await option.click();
         }
+        const pressed = await group.locator('button[aria-pressed="true"]').allTextContents();
+        expect(pressed.length, key + '/' + section).toBeGreaterThan(0);
+        (selected[key] ??= {})[section] = pressed;
       }
-      console.log(title, await page.locator('.grouped-trip-brief li').count());
-      if (step < 19) await next();
+      for (const extra of await panel.locator('fieldset').filter({ hasText: 'More · ' }).all()) {
+        const name = (await extra.locator('legend').innerText())
+          .replace(/\s*Choose any$/, '')
+          .trim();
+        const option = extra.getByRole('button').first();
+        await option.click();
+        extras[name] = [await option.innerText()];
+      }
+      await panel
+        .getByRole('button', { name: step === 19 ? 'Review trip' : 'Continue', exact: true })
+        .click();
     }
     // Capture the upstream body before navigation releases the browser's network resource.
     let payload = '';
     await page.route('**/api/platform/api/v1/trips/search', async (route) => {
       const upstream = await route.fetch({ timeout: 63000 });
       payload = await upstream.text();
+      await expect(
+        page.locator('.account-segments').getByRole('button', { name: 'Search new trips' }),
+      ).toHaveAttribute('aria-pressed', 'true');
       await route.fulfill({ response: upstream });
     });
     const responsePromise = page.waitForResponse((r) => r.url().endsWith('/trips/search'), {
       timeout: 65000,
     });
-    await form.getByRole('button', { name: 'Search now' }).click();
+    await panel.getByRole('button', { name: 'Search now' }).click();
     const response = await responsePromise;
-    const sent = response.request().postDataJSON().builder;
+    const request = response.request().postDataJSON();
+    const sent = request.builder;
+    expect(request.constraints?.child_ages).toEqual([strict ? 3 : 6]);
     console.log(
       'Submitted',
       Object.keys(sent.selections).length,
@@ -135,11 +182,30 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
     );
     expect(response.status()).toBe(200);
     const result = JSON.parse(payload);
+    expect(sent).toMatchObject({
+      departure_from: departure,
+      countries: scenario === 'domestic' ? ['US'] : ['FR', 'IT'],
+      continents: scenario === 'domestic' ? ['NA'] : ['EU'],
+      party: 'Family',
+      adults: 2,
+      rooms: 1,
+      children: 1,
+      total_budget_usd: 15000,
+      include_alternatives: true,
+      exact_matches_only: true,
+    });
+    expect(sent.additional_preferences).toEqual(extras);
+    for (const [key, fields] of Object.entries(selected)) {
+      for (const [name, values] of Object.entries(fields))
+        expect(sent.selections[key][name], key + '/' + name).toEqual(
+          expect.arrayContaining(values),
+        );
+    }
+    expect(result.builder).toMatchObject(sent);
     expect(Object.keys(sent.selections)).toHaveLength(16);
     expect(
       Object.values(sent.selections).flatMap((group) => Object.keys(group as object)).length,
     ).toBeGreaterThanOrEqual(48);
-    console.log(result.notes.slice(6));
     expect(result.builder.selections).toEqual(sent.selections);
     expect(result.builder.departure_from).toBe(sent.departure_from);
     if (scenario !== 'domestic') expect(result.builder.countries.sort()).toEqual(['FR', 'IT']);
@@ -161,18 +227,26 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       ),
     );
     console.log('Exact', result.recommendations.length, 'alternatives', result.alternatives.length);
-    await expect(page).toHaveURL(/search\/recommendations\?result=/, { timeout: 15000 });
+    await expect(page).toHaveURL(/account\/trips\?tab=searches&result=/, { timeout: 15000 });
+    const current = page
+      .locator('.account-segments')
+      .getByRole('button', { name: 'Current searches' });
+    await expect(current).toHaveAttribute('aria-pressed', 'true');
+    await expect(current).toBeInViewport();
+    await expect(panel).toHaveCount(0);
     if (strict) expect(result.alternatives).toHaveLength(0);
     else expect(stays.length).toBeGreaterThan(0);
     if (!stays.length) await expect(page.getByText('No matching stays')).toBeVisible();
     const explorer = page.frameLocator('iframe[title^="TravelWise Explorer"]');
+    const jumps = page.getByRole('navigation', { name: 'Recommendation sections' });
     async function checkExplorerLayout() {
       const { width, height } = await explorer.locator('body').evaluate((body) => ({
         width: body.ownerDocument.defaultView!.innerWidth,
         height: body.ownerDocument.defaultView!.innerHeight,
       }));
-      const mobile = width < 1160;
-      const content = mobile ? Math.min(width, 600) - 36 : Math.min(width * 0.88, 1296);
+      const mobile = width <= 760;
+      const stacked = width < 1160;
+      const content = mobile ? Math.min(width, 600) - 36 : Math.min(width * 0.94, 1296);
       const galleryHeight = mobile
         ? height <= 750
           ? height * 0.27
@@ -182,17 +256,16 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       // Assert the original layout directly, without loading a second, demo-only page.
       const panels: [string, number, string, string][] = [
         ['#gallery', content, mobile ? 'flex' : 'grid', '22px'],
-        ['#tabs', mobile ? content : content * 0.61, 'flex', '0px'],
-        ['#stayQuote', mobile ? content : content * 0.34, 'block', '21px'],
-        ['#xgeo', content, mobile ? 'block' : 'grid', mobile ? '18px' : '24px'],
+        ['#tabs', stacked ? content : content * 0.61, 'flex', '0px'],
+        ['#stayQuote', stacked ? content : content * 0.34, 'block', '21px'],
+        ['#xgeo', content, width <= 900 ? 'block' : 'grid', width <= 900 ? '18px' : '24px'],
       ];
-      if (mobile) panels.push(['#dock', content + 36, 'flex', '0px'], ['#hub', content, 'block', '0px']);
       for (const [selector, expectedWidth, display, radius] of panels) {
         const panel = explorer.locator(selector);
         await expect(panel).toHaveCSS('display', display);
         await expect(panel).toHaveCSS('border-radius', radius);
         await expect(panel).toHaveCSS('font-family', 'DM');
-        await expect(panel).toHaveCSS('font-size', mobile ? '15px' : '16px');
+        await expect(panel).toHaveCSS('font-size', stacked ? '15px' : '16px');
         const actual = await panel.evaluate((el) => el.getBoundingClientRect().width);
         expect(actual, selector).toBeCloseTo(expectedWidth, 0);
       }
@@ -203,10 +276,14 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       );
       const heading = explorer.locator('#stay-name');
       await expect(heading).toHaveCSS('font-family', 'DM');
-      const headingSize = mobile ? Math.min(37, Math.max(28, width * 0.075)) : 46;
+      const headingSize = mobile ? Math.min(37, Math.max(28, width * 0.075)) : 36;
       await expect(heading).toHaveCSS('font-size', headingSize + 'px');
     }
     if (stays.length) {
+      await expect(jumps.getByRole('button')).toHaveCount(6);
+      await expect(jumps.getByRole('button').last()).toHaveText(
+        stays.length === 1 ? '1 destination' : stays.length + ' destinations',
+      );
       await expect(page.locator('.site-header')).toBeVisible();
       await expect(page.locator('.site-footer')).toBeVisible();
       await expect(explorer.locator('#tabs')).toHaveText(
@@ -245,7 +322,12 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
         await expect(explorer.locator('#xgrid:not(.xlist) .xcard')).toHaveCount(stays.length);
         await expect(explorer.locator('#xrplot button.xrank')).toHaveCount(stays.length);
         await expect(explorer.locator('#spot')).toContainText(stay.accommodation.name);
-        await explorer.locator('#xgeo').scrollIntoViewIfNeeded();
+        await jumps.getByRole('button', { name: 'Map', exact: true }).click();
+        await expect(explorer.locator('#xgeo')).toBeInViewport();
+        await expect(explorer.locator('#spot a')).toHaveAttribute(
+          'href',
+          /^https:\/\/www\.google\.com\/maps\/dir\//,
+        );
         await page.screenshot({ path: test.info().outputPath('map.png'), timeout: 4000 });
         await expect(explorer.locator('.rec-pin')).toHaveCount(stays.length);
         await explorer.locator('.rec-pin').last().press('Enter');
@@ -278,8 +360,9 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       391,
     );
     if (stays.length) {
-      await expect(explorer.locator('#dock')).toBeVisible();
-      await expect(explorer.locator('#hub')).toBeVisible();
+      await expect(jumps).toBeVisible();
+      await expect(explorer.locator('#dock')).toBeHidden();
+      await expect(explorer.locator('#hub')).toBeHidden();
       if (scenario === 'domestic') await checkExplorerLayout();
       await expect
         .poll(
@@ -308,13 +391,13 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
           { timeout: 9000 },
         );
       await page.screenshot({ path: test.info().outputPath('mobile.png'), timeout: 4000 });
-      await explorer.locator('#dock').getByText('Planner').click();
+      await jumps.getByText('Activities & events').click();
       await expect(explorer.locator('#days')).toBeInViewport();
       await page.screenshot({ path: test.info().outputPath('planner.png'), timeout: 4000 });
-      await explorer.locator('#dock').getByText('Stay').click();
+      await jumps.getByText('Stay').click();
       await explorer.getByRole('button', { name: 'Back to filters' }).click();
     } else await page.getByRole('button', { name: 'Back to filters' }).click();
-    await expect(page.locator('.grouped-trip-brief li').first()).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Review your trip' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

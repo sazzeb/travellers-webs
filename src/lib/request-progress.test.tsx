@@ -93,3 +93,29 @@ it('ignores reads and unrelated writes and releases canceled requests', async ()
   });
   expect(spinner()).toBeNull();
 });
+
+it('bounds a stalled sign-in request and releases the spinner on timeout', async () => {
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+  const request = trackPlatformRequests(
+    (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }),
+  );
+  try {
+    let result!: Promise<Response>;
+    act(() => {
+      result = request('/auth', { method: 'POST', headers: { 'Next-Action': 'sign-in' } });
+    });
+    expect(timeout).toHaveBeenCalledWith(30000);
+    expect(spinner()).toBeVisible();
+    await act(async () => {
+      deadline.abort(new DOMException('Timed out', 'TimeoutError'));
+      await expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
+    });
+    expect(spinner()).toBeNull();
+  } finally {
+    timeout.mockRestore();
+  }
+});

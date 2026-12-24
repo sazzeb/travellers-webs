@@ -1,0 +1,243 @@
+@font-face {
+  font-family: TravelDM;
+  src: url('/design/dm-400.ttf') format('truetype');
+  font-weight: 400 599;
+  font-display: swap;
+}
+@font-face {
+  font-family: TravelDM;
+  src: url('/design/dm-700.ttf') format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+.tw-top,
+.tw-account-footer,
+.tw-workspace {
+  --paper: #fff;
+  --ink: #070708;
+  --muted: #555;
+  --line: #ededee;
+  --edge: #ddd;
+  --accent: #6337b2;
+  --tint: #f5f2fb;
+  --shade: 0 5px 25px #0000000a, 0 1px 4px #00000008;
+  &[data-theme='dark'] {
+    --paper: #19171f;
+    --ink: #faf9ff;
+    --muted: #c2becc;
+    --line: #393541;
+    --edge: #57525e;
+    --accent: #c4a0ff;
+    --tint: #322643;
+    --shade: 0 6px 18px #0002;
+    color-scheme: dark;
+  }
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    400 14px/1.5 TravelDM,
+    var(--font-manrope),
+    sans-serif;
+  button,
+  a {
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  button {
+    font: inherit;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  :focus-visible {
+    outline: 3px solid #a882fa;
+    outline-offset: 3px;
+  }
+}
+.tw-top {
+  position: relative;
+  z-index: 20;
+  .tw-top-inner {
+    height: 83px;
+    margin: 0 auto;
+    width: 94%;
+    max-width: 1480px;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr auto 1fr;
+    border-bottom: 1px solid var(--line);
+  }
+  .tw-wordmark,
+  .tw-person,
+  .tw-actions,
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .tw-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: url('/images/travelwise-header.webp') -58px -23px;
+  }
+  .tw-wordmark {
+    font-size: 25px;
+    letter-spacing: -1.25px;
+    font-weight: 700;
+    width: fit-content;
+  }
+  nav {
+    gap: clamp(22px, 3vw, 44px);
+    font-size: 15px;
+  }
+  nav [aria-current],
+  .tw-sign-in,
+  .tw-person {
+    font-weight: 700;
+  }
+  nav :is(button, a):hover,
+  .tw-sign-in:hover {
+    color: var(--accent);
+  }
+  nav [aria-current]:not(:first-child) {
+    position: relative;
+    color: var(--accent);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -12px;
+      height: 3px;
+      border-radius: 3px;
+      background: currentColor;
+    }
+  }
+  .tw-actions {
+    justify-self: end;
+    gap: clamp(12px, 2vw, 30px);
+    position: relative;
+  }
+  .tw-round,
+  .tw-initials {
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+  }
+  .tw-round:hover {
+    background: var(--tint);
+  }
+  .tw-initials {
+    border: 0;
+    background: var(--tint);
+    color: var(--accent);
+    width: 38px;
+    height: 38px;
+  }
+  .tw-person span:nth-child(2) {
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tw-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    padding: 8px;
+    min-width: 225px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: 0 14px 48px #150a2c20;
+    a,
+    button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      width: 100%;
+      border-radius: 9px;
+    }
+    a:hover,
+    button:hover {
+      background: var(--tint);
+      color: var(--accent);
+    }
+  }
+  .tw-person[aria-expanded='true'] > svg {
+    transform: rotate(270deg) !important;
+  }
+  @media (max-width: 1140px) {
+    nav {
+      gap: 16px;
+    }
+    .tw-actions {
+      gap: 11px;
+    }
+    .tw-wordmark {
+      font-size: 21px;
+    }
+  }
+  @media (max-width: 1020px) {
+    .tw-top-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      height: auto;
+      padding: 12px 0;
+      row-gap: 10px;
+    }
+    .tw-actions {
+      gap: 8px;
+    }
+    .tw-person span:nth-child(2) {
+      max-width: 18vw;
+    }
+    nav {
+      order: 3;
+      width: 100%;
+      justify-content: space-between;
+      overflow-x: auto;
+      gap: 4px;
+      scrollbar-width: none;
+      font-size: clamp(11px, 2.85vw, 15px);
+      line-height: 1.25;
+      white-space: nowrap;
+      a,
+      button {
+        padding: 7px 0;
+      }
+      [aria-current]:not(:first-child)::after {
+        bottom: 0;
+      }
+    }
+    .tw-dropdown {
+      z-index: 2;
+    }
+  }
+  @media (max-width: 740px) {
+    .tw-mark {
+      width: 32px;
+      height: 32px;
+      background-position: -60px -25px;
+    }
+  }
+  @media (max-width: 450px) {
+    .tw-wordmark {
+      font-size: 19px;
+    }
+  }
+  @media (max-width: 360px) {
+    .tw-person span:nth-child(2) {
+      display: none;
+    }
+    nav {
+      gap: 7px;
+      font-size: 11px;
+    }
+  }
+}

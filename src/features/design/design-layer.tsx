@@ -54,7 +54,7 @@ export const DesignLayer = memo(function DesignLayer({
   let text = textBinding ? String(evaluateExpression(textBinding.value, variables)) : layer.text;
   if (onSearch && text === 'Start with the basics or jump to a preference. Every step is optional.')
     text = 'Required: origin & destination, dates & duration, travel party, accommodation and at least two interests.';
-  if (onSearch && text === 'Choose departure and return dates, or continue if your dates are open.')
+  if (text === 'Choose departure and return dates, or continue if your dates are open.')
     text = 'Choose both departure and return dates before searching.';
   const changed = text !== layer.text;
   const searchButton = onSearch && layer.children?.some(child => /^Review trip(?:\s*→)?$/i.test(child.text ?? ''));
@@ -73,6 +73,42 @@ export const DesignLayer = memo(function DesignLayer({
 
   if (layer.name === "Leaving from · Input") {
     return <OriginPicker style={style} variables={variables} onAction={onAction} />;
+  }
+
+  // These two prototype controls were a literal "Search anywhere" choice
+  // and a non-editable label. Keep the presets and use the same brief bindings.
+  const anywhere = layer.name === 'Search anywhere' && click?.actions.some(a => a.variable === '61:15');
+  if (anywhere || layer.name === 'Field · Region, city or neighborhood') {
+    const label = anywhere ? 'Search anywhere' : 'Region, city or neighborhood';
+    const valueKey = anywhere ? '61:10' : '61:281';
+    const visibleKey = anywhere ? '61:11' : '61:282';
+    const active = variables[visibleKey] && (!anywhere || variables['61:15']);
+    const update = (value: string) => {
+      const presetKeys = anywhere ? ['61:12', '61:13', '61:14'] : ['61:283', '61:284', '61:285', '61:286', '61:287'];
+      const selected = !!value.trim();
+      const changes = {
+        ...Object.fromEntries(presetKeys.map(key => [key, false])),
+        [valueKey]: selected ? value : anywhere ? 'Search a city, region or country' : 'Choose region, city or neighborhood',
+        [visibleKey]: selected,
+        ...(anywhere ? { '61:15': selected, '7:205': value } : {}),
+      };
+      onAction(Object.entries(changes).map(([variable, value]) => ({ kind: 'SET_VARIABLE', variable, value })));
+    };
+    return <input type="text" className="filter-step-field" style={style}
+      aria-label={label} placeholder={label} maxLength={120}
+      value={active ? String(variables[valueKey]) : ''}
+      onChange={event => update(event.target.value)}
+      onBlur={event => {
+        const value = event.target.value;
+        if (value !== value.trim()) update(value.trim());
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+          event.currentTarget.blur();
+          onAction([{ kind: 'CLOSE' }]);
+        }
+      }}
+    />;
   }
 
   if (layer.name === "Selected choices · automatic vertical layout") {

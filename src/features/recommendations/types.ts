@@ -75,6 +75,8 @@ export type HotelSite = {
   rating?: { score: number; scale: number; count: number; kind: string; source: string };
 };
 export type Recommendation = {
+  nearbyAlternative?: boolean;
+  nearbyNotes?: string[];
   id: string;
   destination: string;
   country: string;
@@ -96,6 +98,7 @@ export type Recommendation = {
   accommodation?: {
     name: string;
     address?: string;
+    regions?: string[];
     phone?: string;
     hours?: string;
     checkin?: string;
@@ -142,18 +145,20 @@ export type Recommendation = {
   rainy_day_idea?: string | null;
   itinerary?: ItineraryDay[];
 };
-export function locationOf(match: Recommendation): [number, number] | undefined {
-  const positions = [
-    [match.accommodation?.lon, match.accommodation?.lat],
-    [match.longitude, match.latitude],
-  ];
-  for (const [lon, lat] of positions) {
-    if (
-      typeof lon === 'number' &&
-      typeof lat === 'number' &&
-      Math.abs(lon) <= 180 &&
-      Math.abs(lat) <= 90
-    )
-      return [lon, lat];
-  }
+function coordinates(lon?: number, lat?: number): [number, number] | undefined {
+  if (
+    typeof lon === 'number' &&
+    typeof lat === 'number' &&
+    Math.abs(lon) <= 180 &&
+    Math.abs(lat) <= 90
+  )
+    return [lon, lat];
+}
+
+export function stayLocation(match: Recommendation) {
+  return coordinates(match.accommodation?.lon, match.accommodation?.lat);
+}
+
+export function locationOf(match: Recommendation) {
+  return stayLocation(match) ?? coordinates(match.longitude, match.latitude);
 }

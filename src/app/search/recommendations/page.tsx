@@ -1,18 +1,22 @@
+import { SessionBoundary } from '@/features/auth/session-boundary';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { TravelProvider } from '@/components/providers/travel-provider';
-import { SiteHeader } from '@/components/layout/site-header';
+import { TravelerShell } from '@/features/recommendations/traveler-context';
 import { SiteFooter } from '@/components/layout/site-footer';
-import { verifiedSession } from '@/features/auth/platform-session';
+import { verifiedAccount } from '@/features/auth/platform-session';
 import '@/styles/application.scss';
 import { ResultView } from './result-view';
 
 async function Explorer() {
-  if (!(await verifiedSession())) redirect('/auth');
+  const account = await verifiedAccount();
+  if (!account) redirect('/auth');
   return (
-    <TravelProvider>
-      <SiteHeader authenticated />
-      <ResultView />
+    <TravelProvider key={account.scope} owner={account.id}>
+      <SessionBoundary scope={account.scope} />
+      <TravelerShell id={account.id} name={account.name}>
+        <ResultView scope={account.scope} />
+      </TravelerShell>
       <SiteFooter />
     </TravelProvider>
   );

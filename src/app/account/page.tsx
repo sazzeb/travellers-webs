@@ -1,2 +1,5 @@
-import { DesignRoute } from '@/features/design/design-route';
-export default function Page() { return <DesignRoute path="/account" />; }
+import { AccountEntry } from '@/features/account/account-entry';
+
+export default function Page() {
+  return <AccountEntry />;
+}

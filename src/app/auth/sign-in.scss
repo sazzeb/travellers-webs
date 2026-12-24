@@ -178,3 +178,93 @@
     margin-bottom: 24px;
   }
 }
+
+// On a phone the form is real, full-size content, not a scaled desktop frame.
+.tw-login-fallback,
+.tw-access[data-theme='dark'] .tw-login {
+  min-height: 100%;
+}
+.tw-login-fallback {
+  padding: 24px 16px;
+  .tw-login {
+    width: min(475px, 100%);
+    margin: auto;
+  }
+}
+.tw-access[data-theme='dark'] {
+  background: #19171f;
+  .tw-login {
+    color: #faf9ff;
+    .kicker,
+    .link,
+    .back,
+    h1 em {
+      color: #c4a0ff;
+    }
+    p:not(.kicker),
+    .divider {
+      color: #d3cde0;
+    }
+    small,
+    [role='alert'] {
+      color: #ffacac;
+    }
+    .provider,
+    input {
+      background: #292532;
+      color: #faf9ff;
+      border-color: #655f71;
+    }
+  }
+}
+@media (max-width: 1000px) {
+  .tw-access {
+    width: 100% !important;
+    height: auto !important;
+    margin-top: 0 !important;
+    min-height: calc(100dvh - 100px);
+    padding: 32px clamp(20px, 6vw, 48px);
+    .design-canvas,
+    .tw-access-form {
+      position: static !important;
+      width: 100% !important;
+      height: auto !important;
+      transform: none !important;
+      overflow: visible !important;
+      background: transparent !important;
+    }
+    .design-canvas > :not(.tw-access-form) {
+      display: none;
+    }
+    .tw-login {
+      width: min(475px, 100%);
+      margin: 0 auto;
+      h1 {
+        font-size: clamp(36px, 10vw, 48px);
+        margin: 12px 0 15px;
+      }
+      h1 em {
+        font-size: 1.1em;
+      }
+      h2 {
+        font-size: 32px;
+      }
+      form .back {
+        margin: 0 0 26px;
+      }
+      .choice {
+        padding-inline: 13px;
+      }
+      input {
+        font-size: 16px;
+      }
+      .code-boxes span {
+        gap: 5px;
+      }
+      .code-boxes i {
+        font-size: 20px;
+        line-height: 46px;
+      }
+    }
+  }
+}

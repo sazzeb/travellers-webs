@@ -25,11 +25,11 @@ function submit(mode: string, fields: Record<string, string> = {}) {
 }
 beforeEach(() => vi.resetAllMocks());
 
-it('requires signup verification before password sign-in and resumes the requested search', async () => {
+it('requires signup verification before password sign-in and opens the account dashboard', async () => {
   vi.mocked(accountRequest)
     .mockResolvedValueOnce(Response.json({ challenge_id: challenge }))
     .mockResolvedValueOnce(Response.json({ status: 'verified' }))
-    .mockResolvedValueOnce(Response.json({ access_token: 'test-session', expires_in: 900 }));
+    .mockResolvedValueOnce(Response.json({ access_token: 's'.repeat(64), expires_in: 900 }));
   expect(await submit('signup', { name: 'Test', password, confirmation: password })).toEqual({
     challenge,
     error: '',
@@ -39,7 +39,7 @@ it('requires signup verification before password sign-in and resumes the request
   });
   expect(jar.set).not.toHaveBeenCalled();
   expect(await submit('password', { password, screen: '61:775' })).toMatchObject({
-    destination: '/search?screen=61%3A775',
+    destination: '/account',
   });
   expect(vi.mocked(accountRequest).mock.calls.map(([path]) => path)).toEqual([
     'password/signup',
@@ -48,7 +48,7 @@ it('requires signup verification before password sign-in and resumes the request
   ]);
   expect(jar.set).toHaveBeenCalledWith(
     'travelwise_session',
-    'test-session',
+    's'.repeat(64),
     expect.objectContaining({ httpOnly: true, path: '/', maxAge: 900 }),
   );
 });
@@ -56,21 +56,46 @@ it('requires signup verification before password sign-in and resumes the request
 it('keeps rejected verification signed out, then redirects after successful verification', async () => {
   vi.mocked(accountRequest)
     .mockResolvedValueOnce(new Response(null, { status: 401 }))
-    .mockResolvedValueOnce(Response.json({ access_token: 'test-session' }));
+    .mockResolvedValueOnce(Response.json({ access_token: 's'.repeat(64), expires_in: 86400 }));
   expect((await submit('verify', { code: '00000000', challenge })).error).toBeTruthy();
   expect(jar.set).not.toHaveBeenCalled();
   expect(await submit('verify', { code: '01234567', challenge })).toMatchObject({
-    destination: '/search',
+    destination: '/account',
   });
 });
 
 it.each([false, true])(
   'clears the browser session and redirects on logout (platform unavailable: %s)',
   async (unavailable) => {
-    jar.get.mockReturnValue({ value: 'test-session' });
+    jar.get.mockReturnValue({ value: 's'.repeat(64) });
     if (unavailable) vi.mocked(accountRequest).mockRejectedValueOnce(new Error('offline'));
     else vi.mocked(accountRequest).mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await expect(signOut()).rejects.toThrow('redirect:/auth');
-    expect(jar.delete).toHaveBeenCalledWith('travelwise_session');
+    await expect(signOut()).rejects.toThrow(
+      unavailable ? 'redirect:/auth?error=revocation' : 'redirect:/auth',
+    );
+    expect(jar.set).toHaveBeenCalledWith(
+      'travelwise_session',
+      '',
+      expect.objectContaining({ maxAge: 0 }),
+    );
   },
 );
+
+it.each([0, -1, 1.5, undefined])(
+  'does not accept a bad session lifetime: %s',
+  async (expires_in) => {
+    vi.mocked(accountRequest).mockResolvedValueOnce(
+      Response.json({ access_token: 'x'.repeat(64), expires_in }),
+    );
+    expect((await submit('password', { password })).error).toBeTruthy();
+    expect(jar.set).not.toHaveBeenCalled();
+  },
+);
+
+it('never accepts an unexpected token on a challenge-only step', async () => {
+  vi.mocked(accountRequest).mockResolvedValueOnce(
+    Response.json({ access_token: 'x'.repeat(64), expires_in: 900 }),
+  );
+  expect((await submit('email')).error).toBeTruthy();
+  expect(jar.set).not.toHaveBeenCalled();
+});

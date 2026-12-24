@@ -32,6 +32,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('only forwards the guest country code, without session credentials', async () => {
+  const upstream = vi.fn().mockResolvedValue(Response.json({ country: 'FR', regions: [] }));
+  vi.stubGlobal('fetch', upstream);
+  const path = ['api', 'v1', 'destinations', 'locations'];
+  const url = origin + '/api/platform/' + path.join('/');
+  const context = { params: Promise.resolve({ path }) };
+  expect((await GET(new Request(url + '?country=fr&extra=private'), context)).status).toBe(200);
+  const [target, init] = upstream.mock.calls[0];
+  expect(target.search).toBe('?country=FR');
+  expect(init.headers.has('Authorization')).toBe(false);
+  expect((await GET(new Request(url + '?country=invalid'), context)).status).toBe(400);
+  expect((await POST(new Request(url, { method: 'POST' }), context)).status).toBe(404);
+  expect(upstream).toHaveBeenCalledTimes(1);
+});
+
 it('does not forward incomplete trip searches even if the form is bypassed', async () => {
   const upstream = vi.fn();
   vi.stubGlobal('fetch', upstream);
@@ -42,6 +57,31 @@ it('does not forward incomplete trip searches even if the form is bypassed', asy
     expect(response.status).toBe(422);
   }
   expect(upstream).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['Unknown departure. Use a city name.', 'Leaving from'],
+  [[{ loc: ['body', 'constraints', 'child_ages', 0], input: 'private' }], 'Travel party'],
+  [[{ loc: ['body', 'builder'], msg: 'Use one HH:MM value for Earliest start' }], 'Activities'],
+  [[{ loc: ['body', 'builder', 'total_budget_usd'], input: 'private' }], 'Budget & currency'],
+  [
+    [
+      {
+        loc: ['body', 'builder'],
+        msg: 'Value error, Latest start must not precede earliest start',
+        input: 'private',
+      },
+    ],
+    'Activities',
+  ],
+  ['unexpected private details', 'trip selections'],
+])('explains planner validation without disclosing raw inputs: %s', async (detail, expected) => {
+  vi.stubGlobal('fetch', async () => Response.json({ detail }, { status: 422 }));
+  const response = await searchRequest('POST');
+  expect(response.status).toBe(422);
+  const { error } = await response.json();
+  expect(error).toContain(expected);
+  expect(error).not.toContain('private');
 });
 
 it('allows longer itinerary searches without extending the options timeout', async () => {

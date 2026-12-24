@@ -8,9 +8,11 @@ import {
   applyActivityUpdates,
   applyRoomUpdates,
   datedRoomLinks,
-  loadSearch,
+  currentSearch,
   pendingActivities,
   persistActivityUpdates,
+  replaceStay,
+  type SearchSnapshot,
   type TripResult,
 } from '@/features/recommendations/search-result';
 
@@ -19,11 +21,23 @@ const subscribe = () => () => {};
 const client = () => true;
 const server = () => false;
 
-export function ResultView() {
+export function ResultView({ scope = '', embedded = false, inMemory }: {
+  scope?: string;
+  embedded?: boolean;
+  inMemory?: SearchSnapshot;
+}) {
   const router = useRouter();
-  const id = useSearchParams().get('result');
+  const requested = useSearchParams().get('result');
   const hydrated = useSyncExternalStore(subscribe, client, server);
-  const saved = useMemo(() => (hydrated ? loadSearch(id) : undefined), [hydrated, id]);
+  const snapshot = useMemo(() => {
+    if (!hydrated) return undefined;
+    const current = inMemory?.scope === scope ? inMemory : currentSearch(scope);
+    return (embedded && requested === null) || current?.id === requested ? current : null;
+  }, [hydrated, scope, embedded, requested, inMemory]);
+  const id = snapshot?.id;
+  const [revision, setRevision] = useState<SearchSnapshot>();
+  const saved = revision && revision.id === id && revision.scope === scope
+    ? revision.result : snapshot === undefined ? undefined : snapshot?.result ?? null;
   const [updated, setUpdated] = useState<{ id: string; result: TripResult }>();
   const result = updated && updated.id === id ? updated.result : saved;
   useEffect(() => {
@@ -64,7 +78,7 @@ export function ResultView() {
           current = applyRoomUpdates(current, changes);
           pendingRooms = pendingRooms.filter((hotelId) => !changes[hotelId]);
           setUpdated({ id, result: current });
-          persistActivityUpdates(id, current);
+          persistActivityUpdates(id, current, scope);
         })
         .catch(() => {
           /* The saved listing is still usable offline. */
@@ -92,7 +106,7 @@ export function ResultView() {
         if (Object.keys(changes).length) {
           current = applyActivityUpdates(current, changes);
           setUpdated({ id: searchId, result: current });
-          persistActivityUpdates(searchId, current);
+          persistActivityUpdates(searchId, current, scope);
         }
       } catch {
         if (controller.signal.aborted) return;
@@ -105,7 +119,7 @@ export function ResultView() {
       clearTimeout(timer);
       clearTimeout(roomTimer);
     };
-  }, [saved, id]);
+  }, [saved, id, scope]);
   if (result === undefined) return <p role="status">Loading your trip…</p>;
   const exact = Boolean(result?.recommendations.length);
   const matches =
@@ -117,6 +131,7 @@ export function ResultView() {
     ([name, values]) => name + ': ' + values.join(', '),
   );
   const close = () => {
+    if (embedded) return router.push('/account/trips?tab=search');
     if (
       document.referrer &&
       new URL(document.referrer).origin === location.origin &&
@@ -147,15 +162,23 @@ export function ResultView() {
             </details>
           ) : null}
           <button className="button" onClick={close}>
-            Back to filters
+            {embedded && !result ? 'Search new trips' : 'Back to filters'}
           </button>
         </div>
       </article>
     );
   return (
-    <ExplorerFrame>
+    <ExplorerFrame key={id} destinationCount={embedded ? matches.length : undefined}>
       <RecommendationPage
-        key={id}
+        nearby={embedded && result && id ? {
+          result,
+          replace(origin, replacement) {
+            const changed = replaceStay(result, origin, replacement);
+            persistActivityUpdates(id, changed, scope);
+            setUpdated(undefined);
+            setRevision({ id, scope, result: changed });
+          },
+        } : undefined}
         matches={matches}
         close={close}
         alternative={!exact}

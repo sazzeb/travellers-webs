@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { DesignAction, DesignVariables } from './types';
 
 const sliderLimit = 20000;
@@ -15,8 +14,7 @@ export function TripBudget({
   variables: DesignVariables;
   onAction: (actions: DesignAction[]) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const entered = draft ?? (variables['61:382'] ? String(variables['61:381']) : '');
+  const entered = variables['61:382'] ? String(variables['61:381']) : '';
   const ceiling = entered ? Number(entered) : 1400;
   const adults =
     variables['61:340'] && variables['61:331'] !== 'Solo' ? Number(variables['61:339']) : 1;
@@ -30,14 +28,10 @@ export function TripBudget({
   }
   function update(value: string) {
     if (!/^\d*$/.test(value) || !Number.isSafeInteger(Number(value))) return;
-    setDraft(value);
-  }
-  function listBudget() {
     onAction([
-      { kind: 'SET_VARIABLE', variable: '61:381', value: String(ceiling) },
-      { kind: 'SET_VARIABLE', variable: '61:382', value: true },
+      { kind: 'SET_VARIABLE', variable: '61:381', value },
+      { kind: 'SET_VARIABLE', variable: '61:382', value: value !== '' },
     ]);
-    setDraft(null);
   }
   return (
     <section className="trip-budget" aria-label="Set a trip budget">
@@ -51,13 +45,13 @@ export function TripBudget({
       <input
         aria-label="Total plan ceiling in US dollars"
         type="range"
-        min="0"
+        min="1"
         max={sliderLimit}
         value={Math.min(ceiling, sliderLimit)}
         onChange={(event) => update(event.target.value)}
       />
       <div className="budget-scale">
-        <span>$0</span>
+        <span>$1</span>
         <span>$20,000+</span>
       </div>
       <label>
@@ -70,7 +64,7 @@ export function TripBudget({
           onChange={(event) => update(event.target.value)}
         />
       </label>
-      <button className="list-budget" type="button" onClick={listBudget}>
+      <button className="list-budget" type="button" onClick={() => update(String(ceiling))}>
         Travel budget
       </button>
     </section>

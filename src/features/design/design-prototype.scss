@@ -327,13 +327,3 @@ body:has(.design-loading) {
     color: #18151d; font-size: 20px; font-weight: 400;
   }
 }
-
-.design-canvas:has(> .signed-in-control) [data-design-name='Account access'],
-.design-canvas:has(> .signed-in-control) [data-design-name='Sign in'] {
-  display: none;
-}
-.signed-in-control {
-  display: grid;
-  place-items: center;
-  button { background: #6031b7; color: white; padding: 6px 10px; border-radius: 8px; }
-}

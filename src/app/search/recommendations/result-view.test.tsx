@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { loadSearch, saveSearch } from '@/features/recommendations/search-result';
+import { captureSearch, loadSearch, saveSearch } from '@/features/recommendations/search-result';
+import { currentSearchesPath } from '@/features/account/sections';
 import { ResultView } from './result-view';
 
 vi.mock('next/dynamic', () => ({ default: () => () => <div>Map canvas</div> }));
@@ -10,9 +11,28 @@ vi.mock('next/navigation', () => ({
 }));
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   sessionStorage.clear();
   history.replaceState({}, '', '/');
+});
+
+it('opens the returned response instead of an older search when tab storage is full', () => {
+  const result = { builder: { exact_matches_only: true as const }, recommendations: [] };
+  const old = saveSearch(result, 'traveler');
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('Quota exceeded', 'QuotaExceededError');
+  });
+  const { snapshot, stored } = captureSearch({
+    ...result, no_match_reason: 'No matching stays in the selected cities.',
+  }, 'traveler');
+  expect(stored).toBe(false);
+  expect(loadSearch(old, 'traveler')).toBeNull();
+  history.replaceState({}, '', currentSearchesPath(snapshot.id));
+  const view = render(<ResultView embedded scope="traveler" inMemory={snapshot} />);
+  expect(screen.getByText(snapshot.result.no_match_reason!)).toBeVisible();
+  view.rerender(<ResultView embedded scope="different-session" inMemory={snapshot} />);
+  expect(screen.getByText('Start a new search')).toBeVisible();
 });
 
 it('never substitutes a sample or stale result', () => {
@@ -20,6 +40,22 @@ it('never substitutes a sample or stale result', () => {
   render(<ResultView />);
   expect(screen.getByText('Start a new search')).toBeVisible();
   expect(document.querySelector('iframe')).toBeNull();
+});
+
+it('only reopens the current session’s search in the account tab and rejects stale links', () => {
+  saveSearch({
+    builder: { exact_matches_only: true },
+    recommendations: [],
+    no_match_reason: 'No listings in the selected region.',
+  }, 'signed-in');
+  history.replaceState({}, '', '/account/trips?tab=searches');
+  const view = render(<ResultView scope="signed-in" embedded />);
+  expect(screen.getByText('No listings in the selected region.')).toBeVisible();
+  view.rerender(<ResultView scope="someone-else" embedded />);
+  expect(screen.queryByText('No listings in the selected region.')).toBeNull();
+  history.replaceState({}, '', '?tab=searches&result=stale');
+  view.rerender(<ResultView scope="signed-in" embedded />);
+  expect(screen.getByText('Start a new search')).toBeVisible();
 });
 
 it('shows a real empty response separately from a missing search', () => {
@@ -105,4 +141,73 @@ it('labels review-only results and missing evidence', () => {
   expect(explorer.getByText(/Not supplied: reviews/)).toBeInTheDocument();
   expect(explorer.getByText(/not confirmed: hiking/)).toBeInTheDocument();
   expect(explorer.getByRole('heading', { name: 'Riverside Inn' })).toBeVisible();
+});
+
+it('isolates a saved search from a later login in the same tab', () => {
+  const result = { builder: { exact_matches_only: true as const }, recommendations: [] };
+  const id = saveSearch(result, 'first');
+  expect(loadSearch(id, 'first')).toEqual(result);
+  expect(loadSearch(id, 'second')).toBeNull();
+  expect(loadSearch(id)).toBeNull();
+});
+
+it('keeps the live recommendation mounted when expanding Current searches', () => {
+  const stay = {
+    id: 'one',
+    destination: 'Toronto',
+    country: 'CA',
+    latitude: 43,
+    longitude: -79,
+    accommodation: {
+      name: 'Test stay',
+      regions: ['Toronto', 'Ontario', 'Canada'],
+      lat: 43.61,
+      lon: -79.3,
+      photos: ['/stay.jpg'],
+    },
+    itinerary: [{ day: 1, stops: [] }],
+    costs: { currency: 'CAD' },
+    fit: {
+      missing_stay_fields: [],
+      matched_interests: [],
+      unmatched_interests: [],
+      scheduled_stops: 0,
+      lodging_quote_matched: false,
+    },
+  };
+  const other = {
+    ...stay,
+    id: 'two',
+    accommodation: { name: 'Second stay', photos: ['/other.jpg'] },
+  };
+  saveSearch({ builder: { exact_matches_only: true }, recommendations: [stay, other] }, 'me');
+  history.replaceState({}, '', '/account/trips?tab=searches');
+  render(<ResultView scope="me" embedded />);
+  const panel = screen.getByRole('region', { name: 'Current recommendation' });
+  const frame = within(panel).getByTitle(/TravelWise Explorer/) as HTMLIFrameElement;
+  const doc = frame.contentDocument!;
+  doc.open();
+  doc.write('<body class="web"></body>');
+  doc.close();
+  fireEvent.load(frame);
+  expect(doc.body).toHaveClass('account-explorer');
+  expect(within(panel).getByRole('navigation')).toHaveTextContent(
+    'StayActivities & eventsTimelineMapCompare2 destinations',
+  );
+  expect(doc.querySelector('.crumb')).toHaveTextContent('StaysCanadaOntarioToronto');
+  expect(doc.querySelector('#spot a')).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/dir/?api=1&destination=43.61%2C-79.3',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Expand recommendation' }));
+  expect(panel).toHaveAttribute('data-expanded', 'true');
+  fireEvent.keyDown(doc.body, { key: 'Escape' });
+  expect(panel).toHaveAttribute('data-expanded', 'false');
+  expect(frame.contentDocument).toBe(doc);
+  fireEvent.change(doc.querySelector('#dest')!, { target: { value: '1' } });
+  expect(doc.querySelector('#spot')).toHaveTextContent('not the exact property');
+  expect(doc.querySelector('#spot a')).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/dir/?api=1&destination=Second%20stay%2C%20Toronto%2C%20CA',
+  );
 });

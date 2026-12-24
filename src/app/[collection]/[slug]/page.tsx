@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { catalog, contentHref } from '@/data/catalog';
-import { DesignPrototype } from '@/features/design/design-prototype';
+import { DesignRoute } from '@/features/design/design-route';
 import { detailScreens } from '@/features/design/detail-screens';
 export function generateStaticParams() {
   return catalog.map((item) => {
@@ -27,8 +27,8 @@ export default async function Page({
   const screen = detailScreens[`/${collection}/${slug}`];
   if (!item || !screen) notFound();
   return collection === 'guides' ? (
-    <DesignPrototype initialScreen={screen} />
+    <DesignRoute path={`/${collection}/${slug}`} screen={screen} />
   ) : (
-    <DesignPrototype initialScreen="7:996" initialOverlay={screen} />
+    <DesignRoute path={`/${collection}/${slug}`} overlay={screen} />
   );
 }

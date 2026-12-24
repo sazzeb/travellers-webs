@@ -35,7 +35,8 @@ export function missingTripBasics(builder: TripBasics = {}) {
     missing.push('destination');
   const start = dateValue(builder.start_date);
   const end = dateValue(builder.end_date);
-  if (start === undefined) missing.push('departure date');
+  if (start === undefined || start < Date.UTC(2000, 0, 1) || start >= Date.UTC(2101, 0, 1))
+    missing.push('departure date');
   if (end === undefined) missing.push('return date');
   if (start !== undefined && end !== undefined && (end < start || end - start > 60 * 86400000))
     missing.push('a return date 0–60 days after departure');

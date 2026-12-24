@@ -2,75 +2,160 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { useTravel } from '@/components/providers/travel-provider';
+import { useEffect, useRef, useState } from 'react';
+import { signOut } from '@/app/auth/actions';
 import { Icon } from '@/components/ui/icon';
+import './site-header.scss';
 
 const links = [
   ['/', 'Discover'],
-  ['/search', 'Search trip'],
-  ['/events', 'Upcoming events'],
+  ['/search', 'Search Trip'],
+  ['/events', 'Upcoming Event'],
   ['/guides', 'Guides'],
-  ['/esim', 'eSIM'],
+  ['/esim', 'eSim'],
 ];
 
-export function SiteHeader({ authenticated }: { authenticated?: boolean } = {}) {
+type HeaderProps = {
+  name: string | null;
+  dark: boolean;
+  toggleTheme: () => void;
+  current?: string;
+  navigate?: (label: string) => void;
+};
+
+export function SiteHeader({ name, dark, toggleTheme, current, navigate }: HeaderProps) {
   const pathname = usePathname();
-  const { state, update } = useTravel();
-  const signedIn = authenticated ?? Boolean(state.profile);
-  const [open, setOpen] = useState(false);
+  const active =
+    current ??
+    (pathname === '/account/esim' ? '/esim' : pathname.startsWith('/account') ? '/' : pathname);
+  const [open, setOpen] = useState<'profile' | null>(null);
+  const header = useRef<HTMLElement>(null);
+  const profile = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (!header.current?.contains(event.target as Node)) setOpen(null);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      profile.current?.focus();
+      setOpen(null);
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  const first = name?.trim().split(/\s+/)[0];
   return (
-    <header className="site-header">
-      <div className="header-inner">
-        <Link href="/" className="brand" aria-label="TravelWise home">
-          <span className="brand-mark">
-            <Icon name="arrow" size={22} />
-          </span>
-          TravelWise<span className="brand-dot">.</span>
+    <header
+      ref={header}
+      className="tw-top"
+      data-theme={dark ? 'dark' : 'light'}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null);
+      }}
+    >
+      <div className="tw-top-inner">
+        <Link href="/" aria-label="TravelWise home" className="tw-wordmark">
+          <span className="tw-mark" aria-hidden="true" />
+          TravelWise
         </Link>
-        <nav className={open ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
-          {links.map(([href, label]) => (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setOpen(false)}
-              className={
-                (href === '/' ? pathname === href : pathname.startsWith(href)) ? 'active' : ''
-              }
-            >
-              {label}
-            </Link>
-          ))}
-          <Link
-            className="mobile-account-link"
-            href={signedIn ? '/account' : '/auth'}
-            onClick={() => setOpen(false)}
-          >
-            {signedIn ? 'Your account' : 'Sign in'}
-          </Link>
+        <nav aria-label="Main navigation">
+          {links.map(([href, label]) => {
+            const selected = href === '/' ? active === '/' : active.startsWith(href);
+            return navigate && href !== '/search' ? (
+              <button
+                key={href}
+                aria-current={selected ? 'page' : undefined}
+                onClick={() => {
+                  setOpen(null);
+                  navigate(label);
+                }}
+              >
+                {label}
+              </button>
+            ) : (
+              <Link
+                key={href}
+                aria-current={selected ? 'page' : undefined}
+                href={name && href === '/search' ? '/account/trips?tab=search' : href}
+                onClick={() => setOpen(null)}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="header-actions">
+        <div className="tw-actions">
           <button
-            className="icon-button"
-            aria-label={`Switch to ${state.theme === 'light' ? 'dark' : 'light'} theme`}
-            onClick={() => update((s) => ({ ...s, theme: s.theme === 'light' ? 'dark' : 'light' }))}
+            type="button"
+            className="tw-round"
+            aria-label={dark ? 'Use light theme' : 'Use dark theme'}
+            onClick={toggleTheme}
           >
-            <Icon name={state.theme === 'light' ? 'moon' : 'sun'} />
+            <Icon name={dark ? 'sun' : 'moon'} size={17} />
           </button>
-          <Link href={signedIn ? '/account' : '/auth'} className="sign-in">
-            {signedIn ? 'Account' : 'Sign in'}
-          </Link>
-          <Link href="/trips" className="button small">
-            My trips <Icon name="arrow" size={16} />
-          </Link>
-          <button
-            className="icon-button menu-toggle"
-            aria-label="Toggle navigation"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            <Icon name={open ? 'close' : 'menu'} />
-          </button>
+          {first ? (
+            <>
+              <button
+                className="tw-person"
+                ref={profile}
+                aria-label={'Account for ' + name}
+                aria-expanded={open === 'profile'}
+                onClick={() => setOpen(open === 'profile' ? null : 'profile')}
+              >
+                <span className="tw-initials">
+                  {name
+                    ?.trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join('')
+                    .toUpperCase()}
+                </span>
+                <span>{first}</span>
+                <Icon name="chevron" size={15} style={{ transform: 'rotate(90deg)' }} />
+              </button>
+              {open === 'profile' && (
+                <div
+                  className="tw-dropdown"
+                  onClick={(e) => {
+                    if ((e.target as Element).closest('a')) setOpen(null);
+                  }}
+                >
+                  <Link href="/account">
+                    <Icon name="grid" size={18} />
+                    Your account
+                  </Link>
+                  <Link href="/account/profile">
+                    <Icon name="user" size={18} />
+                    Personal information
+                  </Link>
+                  <Link href="/account/notifications">
+                    <Icon name="bell" size={18} />
+                    Updates
+                  </Link>
+                  <Link href="/account/security">
+                    <Icon name="shield" size={18} />
+                    Sign-in &amp; devices
+                  </Link>
+                  <form action={signOut}>
+                    <button>
+                      <Icon name="logout" size={18} />
+                      Sign out
+                    </button>
+                  </form>
+                </div>
+              )}
+            </>
+          ) : (
+            <Link className="tw-sign-in" href="/auth">
+              Sign in
+            </Link>
+          )}
         </div>
       </div>
     </header>
