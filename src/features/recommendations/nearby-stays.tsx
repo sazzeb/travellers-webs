@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { TravelerId } from './traveler-id';
 import { type TripResult, validateResult } from './search-result';
@@ -45,21 +45,221 @@ const money = new Intl.NumberFormat('en-US', {
 const miles = (n: number) => n + (n === 1 ? ' mile' : ' miles');
 const quoted = (s: Stay) => s.basis === 'dated supplier quote';
 const expired = (s: Stay) => quoted(s) && !(Date.parse(s.expires_at ?? '') > Date.now());
+const distance = (s: Stay) => (s.miles < 0.05 ? '< 0.1 miles' : miles(Number(s.miles.toFixed(1))));
 
-function Photo({ stay }: { stay: Stay }) {
+function stayDate(value?: string) {
+  if (!value) return 'Flexible';
+  const date = new Date(value.slice(0, 10) + 'T12:00:00Z');
+  return Number.isNaN(+date)
+    ? value
+    : date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+}
+
+function Photo({ stay, gallery = false }: { stay: Stay; gallery?: boolean }) {
   const [index, setIndex] = useState(0);
-  const photo = stay.photos[index];
-  return photo ? (
+  const [failed, setFailed] = useState<string[]>([]);
+  const photos = stay.photos.filter((url) => url && !failed.includes(url));
+  const current = index % (photos.length || 1);
+  const photo = photos[current];
+  const image = photo ? (
     <img
+      key={photo}
       src={photo.replace(/^http:/i, 'https:')}
       alt={stay.name}
-      loading="lazy"
-      onError={() => setIndex((i) => i + 1)}
+      loading={gallery ? 'eager' : 'lazy'}
+      onError={() => setFailed((urls) => [...urls, photo])}
     />
   ) : (
     <span className="near-placeholder">
       <Icon name="bed" />
     </span>
+  );
+  if (!gallery) return image;
+  return (
+    <div className="stay-scene">
+      {image}
+      <span className="stay-distance">
+        <Icon name="pin" size={16} />
+        {distance(stay)} away
+      </span>
+      {photos.length > 1 && (
+        <div>
+          <button
+            aria-label="Previous photo"
+            onClick={() => setIndex((current + photos.length - 1) % photos.length)}
+          >
+            ←
+          </button>
+          <b aria-live="polite">
+            {current + 1} / {photos.length}
+          </b>
+          <button aria-label="Next photo" onClick={() => setIndex((current + 1) % photos.length)}>
+            →
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Refresh the total and comparison even if the traveler leaves the dialog open.
+function useQuoteExpired(expiresAt?: string) {
+  const expires = Date.parse(expiresAt ?? '');
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!(expires > now)) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(2147483647, expires - now + 1));
+    return () => clearTimeout(timer);
+  }, [expires, now]);
+  return !(expires > now);
+}
+
+function StayDetail({
+  stay,
+  original,
+  results,
+  length,
+  party,
+  heart,
+  busy,
+  choose,
+}: {
+  stay: Stay;
+  original: Recommendation;
+  results: Results;
+  length: string;
+  party: string;
+  heart: ReactNode;
+  busy: boolean;
+  choose: () => void;
+}) {
+  const { nights, rooms = 1 } = results;
+  const isQuote = quoted(stay);
+  const { accommodation, costs, itinerary } = original;
+  const isExpired = useQuoteExpired(stay.expires_at) && isQuote;
+  const originalExpired = useQuoteExpired(accommodation?.quote?.expires_at);
+  const difference =
+    !isExpired &&
+    nights > 0 &&
+    results.start &&
+    results.end &&
+    itinerary?.[0]?.date === results.start &&
+    itinerary.at(-1)?.date === results.end &&
+    accommodation?.name &&
+    costs?.currency === 'USD' &&
+    costs.lodging != null &&
+    (!accommodation.quote || !originalExpired)
+      ? stay.total - costs.lodging
+      : null;
+  return (
+    <>
+      <div className="near-detail">
+        <Photo stay={stay} gallery />
+        <div className="stay-grid">
+          <div>
+            <div className="stay-identity">
+              <div>
+                <small>
+                  {(stay.stay_type || 'Stay').replaceAll('_', ' ')} · {stay.city}
+                </small>
+                <h3>{stay.name}</h3>
+              </div>
+              {heart}
+            </div>
+            {stay.rating_out_of_five != null && (
+              <div className="near-stars">
+                <Icon name="star" />
+                <b>{stay.rating_out_of_five} / 5</b>
+                {stay.reviews > 0 && ' · ' + stay.reviews + ' reviews'}
+              </div>
+            )}
+            {stay.address && <p>{stay.address}</p>}
+            {stay.amenities.length > 0 && (
+              <ul>
+                {stay.amenities.map((amenity) => (
+                  <li key={amenity}>
+                    <Icon name="check" size={16} />
+                    {amenity.replaceAll('_', ' ')}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {difference !== null && (
+              <p>
+                {difference === 0
+                  ? 'Same estimated total as'
+                  : money.format(Math.abs(difference)) +
+                    (difference < 0 ? ' less than' : ' more than')}{' '}
+                {accommodation?.name} for the same dates.
+              </p>
+            )}
+            {stay.description && <p>{stay.description}</p>}
+            <div className="stay-source">
+              {/^https?:\/\//i.test(stay.source) && (
+                <a href={stay.source} target="_blank" rel="noreferrer">
+                  Listing source ↗
+                </a>
+              )}{' '}
+              {stay.attribution}
+            </div>
+          </div>
+          <section className="stay-bill">
+            <div className="stay-dates">
+              <div>
+                <small>Check-in</small>
+                <b>{stayDate(results.start)}</b>
+              </div>
+              <Icon name="arrow" size={18} />
+              <div>
+                <small>Check-out</small>
+                <b>{stayDate(results.end)}</b>
+              </div>
+            </div>
+            <p>
+              {length} · {party}
+            </p>
+            {stay.published_price && <p>Published price · {stay.published_price}</p>}
+            {nights > 0 && !isExpired && (
+              <>
+                <div>
+                  <span>
+                    {money.format(stay.total / (nights * rooms))} × {length}
+                    {rooms > 1 ? ' × ' + rooms + ' rooms' : ''}
+                  </span>
+                  <strong>{money.format(stay.total)}</strong>
+                </div>
+                <div className="stay-fees">
+                  <span>
+                    {isQuote
+                      ? 'Supplier quote'
+                      : stay.basis === 'allowance'
+                        ? 'Planning allowance'
+                        : 'Guide estimate'}
+                  </span>
+                  <span>{isQuote ? 'Fees included' : 'Fees unconfirmed'}</span>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+      <div className="stay-decision">
+        <div aria-live="polite">
+          <small>{isQuote ? 'Quoted total' : 'Estimated total'}</small>
+          <strong>
+            {isExpired ? 'Quote expired' : nights ? money.format(stay.total) : 'Day trip'}
+          </strong>
+        </div>
+        <button className="cta" disabled={busy || isExpired} onClick={choose}>
+          {busy ? 'Updating trip…' : 'Use this stay'} <Icon name="arrow" />
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -203,7 +403,7 @@ export function NearbyStays({
       <div className="near-info">
         <div className="near-pin">
           <Icon name="pin" />
-          {s.miles < 0.05 ? '< 0.1 miles' : miles(Number(s.miles.toFixed(1)))} ·{' '}
+          {distance(s)} ·{' '}
           {(s.stay_type || 'Stay').replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}
         </div>
         <h3>{s.name}</h3>
@@ -218,42 +418,16 @@ export function NearbyStays({
       </div>
     );
   }
-  function price(s: Stay, full = false) {
+  function price(s: Stay) {
     if (!nights) return <span>Day trip</span>;
     if (expired(s)) return <span>Quote expired</span>;
-    const estimate = !quoted(s);
     const night = money.format(s.total / (nights * rooms));
     const basis = quoted(s)
       ? 'Fees included'
       : s.basis === 'allowance'
         ? 'Planning allowance'
         : 'Guide estimate';
-    return full ? (
-      <div className="near-cost">
-        <strong>
-          {[
-            results?.start && results?.end ? results.start + ' → ' + results.end : length,
-            party,
-          ].join(' · ')}
-        </strong>
-        {s.published_price && <p>Published price: {s.published_price}</p>}
-        <div>
-          <span>
-            {night} × {length}
-            {rooms > 1 ? ' × ' + rooms + ' rooms' : ''}
-          </span>
-          <b>{money.format(s.total)}</b>
-        </div>
-        <div>
-          <span>{basis}</span>
-          <span>{estimate ? 'Fees unconfirmed' : 'Party quote'}</span>
-        </div>
-        <div>
-          <span>{estimate ? 'Estimated total' : 'Quoted total'}</span>
-          <b>{money.format(s.total)}</b>
-        </div>
-      </div>
-    ) : (
+    return (
       <>
         <div>
           <strong>{night}</strong> / night{rooms > 1 ? ' per room' : ''}
@@ -283,12 +457,14 @@ export function NearbyStays({
         ref={dialog}
         aria-labelledby="near-title"
         data-wide={!!response}
+        data-stay={!!detail}
         onCancel={close}
       >
         <div className="near-head">
           {detail ? (
             <button
               className="near-round near-back"
+              autoFocus
               aria-label="Back to nearby results"
               disabled={busy}
               onClick={() => {
@@ -386,31 +562,18 @@ export function NearbyStays({
           </>
         )}
         {error && <p role="alert">{error}</p>}
-        {detail ? (
-          <div className="near-detail" key={detail.id}>
-            <div className="near-image">
-              <Photo stay={detail} />
-            </div>
-            <div className="near-property">
-              {info(detail)}
-              {heart(detail)}
-            </div>
-            {price(detail, true)}
-            <button
-              className="cta"
-              disabled={busy || expired(detail)}
-              onClick={() => void search(detail)}
-            >
-              {busy ? 'Updating trip…' : 'Use this stay'} <Icon name="arrow" />
-            </button>
-            {detail.description && <p>{detail.description}</p>}
-            {/^https?:\/\//i.test(detail.source) && (
-              <a className="link" href={detail.source} target="_blank" rel="noreferrer">
-                Listing source ↗
-              </a>
-            )}
-            <small>{detail.attribution}</small>
-          </div>
+        {detail && results ? (
+          <StayDetail
+            key={detail.id}
+            stay={detail}
+            original={match}
+            results={results}
+            length={length}
+            party={party}
+            heart={heart(detail)}
+            busy={busy}
+            choose={() => void search(detail)}
+          />
         ) : (
           results && (
             <div className="near-list" ref={list}>
