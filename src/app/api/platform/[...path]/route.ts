@@ -30,8 +30,20 @@ async function searchValidationMessage(response: Response) {
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const pathname = '/' + path.join('/');
-  const publicLocations = request.method === 'GET' && pathname === '/api/v1/destinations/locations';
+  const suggestions = request.method === 'GET' && pathname === '/api/v1/destinations/suggestions';
+  const publicLocations = suggestions || (request.method === 'GET' && pathname === '/api/v1/destinations/locations');
   const routes = (process.env.PLATFORM_API_ROUTES ?? 'GET /api/v1/destinations,GET /api/v1/trips/search/options,GET /api/v1/trips/search/locations,POST /api/v1/trips/search,POST /api/v1/trips/search/activities,POST /api/v1/trips/search/rooms,POST /api/v1/trips/search/nearby,POST /api/v1/trips/search/nearby/replace').split(',').map(route => route.trim());
+  if (!process.env.PLATFORM_API_ROUTES) routes.push(
+    'GET /api/v1/trips/bookings',
+    'POST /api/v1/trips/bookings/quote',
+    'POST /api/v1/trips/bookings/checkout',
+    'POST /api/v1/trips/bookings/refresh',
+    'GET /api/v1/trips/reminders',
+    'POST /api/v1/trips/reminders',
+    'POST /api/v1/trips/reminders/phone',
+    'POST /api/v1/trips/reminders/verify',
+    'POST /api/v1/trips/reminders/cancel',
+  );
   const failure = (status: number, error: string) =>
     Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -45,7 +57,7 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
 
   // Ranking stays and building multi-day itineraries can exceed the lookup deadline.
   const isTripSearch = request.method === 'POST' && pathname === '/api/v1/trips/search';
-  const timeout = AbortSignal.timeout(isTripSearch || pathname.startsWith('/api/v1/trips/search/nearby') ? 60_000 : 12_000);
+  const timeout = AbortSignal.timeout(isTripSearch || pathname.startsWith('/api/v1/trips/search/nearby') || pathname.startsWith('/api/v1/trips/bookings/') ? 60_000 : 12_000);
   try {
     // Next can normalize a loopback URL to localhost. Compare with the browser's
     // actual Host (including port), without trusting a forwarded host.
@@ -72,7 +84,14 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
       return failure(503, 'Platform is not configured');
     }
     target.pathname = target.pathname.replace(/\/$/, '') + pathname;
-    if (publicLocations) {
+    if (suggestions) {
+      const query = incoming.searchParams.get('q')?.trim() ?? '';
+      const offset = incoming.searchParams.get('offset') ?? '0';
+      if ([...query].length < 2 || query.length > 120 || !/^\d{1,7}$/.test(offset))
+        return failure(400, 'Invalid place search');
+      target.searchParams.set('q', query);
+      target.searchParams.set('offset', offset);
+    } else if (publicLocations) {
       const country = incoming.searchParams.get('country') ?? '';
       if (!/^[a-z]{2}$/i.test(country)) return failure(400, 'Invalid country');
       target.searchParams.set('country', country.toUpperCase());

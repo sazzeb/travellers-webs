@@ -1,6 +1,6 @@
 import { findBrief, searchBlockReason, selectedGroups, type TripFields } from './trip-brief';
 import { missingTripBasics } from './trip-requirements';
-import { selectedCities } from './destination-selection';
+import { searchedPlaces, selectedCities } from './destination-selection';
 import { ageField, childAges } from './travel-party';
 import type { DesignLayer, DesignVariables } from './types';
 import { validateResult } from '../recommendations/search-result';
@@ -83,6 +83,8 @@ export function searchRequest(
   if (iata) fields.delete('Departure airports');
   if (!iata && !origin) throw new Error('Enter a city or airport under Leaving from.');
   const destination = take('Going to');
+  const searchedDestinations = searchedPlaces(vars);
+  for (const item of searchedDestinations) countries.add(item.code);
   const country = options.countries.find(
     (c) => c.name.toLowerCase() === destination?.toLowerCase(),
   );
@@ -131,10 +133,12 @@ export function searchRequest(
   const children = count('Children') ?? 0;
   const suppliedAges = ages?.length ? ages : undefined;
   if (suppliedAges) fields.delete(ageField);
-  const scoped = countries.size === 1 && countries.has(String(vars.destinationCountry));
+  const scoped = !searchedDestinations.length && countries.size === 1 && countries.has(String(vars.destinationCountry));
   const cities = scoped ? selectedCities(vars).map((item) => item.name) : [];
-  const city = take('Region, city or neighborhood') ?? (country ? undefined : destination);
+  const city = searchedDestinations.length ? undefined : take('Region, city or neighborhood') ?? (country ? undefined : destination);
   const builder = {
+    destination_choices: searchedDestinations.length
+      ? searchedDestinations.map(({ code, region, city }) => ({ code, region, city })) : undefined,
     departure_from: iata || origin,
     regions: scoped && vars.destinationRegion ? [String(vars.destinationRegion)] : undefined,
     city: cities.length > 1 ? undefined : (cities[0] ?? city),

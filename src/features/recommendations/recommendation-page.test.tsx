@@ -307,6 +307,24 @@ it('uses a current quote link, and retires it when the quote expires', () => {
   }
 });
 
+it('keeps the country allowance out of the hotel rate and labels the guide range separately', () => {
+  const stay = {
+    id: 'ritz',
+    destination: 'Paris',
+    country: 'FR',
+    latitude: 48.86797,
+    longitude: 2.32889,
+    accommodation: { name: 'Hôtel Ritz', published_price: '€650-8,500' },
+    lodging_price_basis: 'allowance',
+    costs: { currency: 'USD', nightly_allowance_per_unit: 103.23, lodging: 206.46 },
+  };
+  render(<RecommendationPage matches={[stay]} close={() => {}} />);
+  expect(document.querySelector('#rate')).toHaveTextContent('Check rates');
+  expect(document.querySelector('#stayQuote')).toHaveTextContent('Guide price: €650-8,500');
+  expect(document.querySelector('#bill')).toHaveTextContent('Lodging allowance');
+  expect(document.body).not.toHaveTextContent('103.23');
+});
+
 it('keeps the original stay, booking, planner and map layout when changing properties', () => {
   const first = {
     id: 'a',
@@ -320,6 +338,7 @@ it('keeps the original stay, booking, planner and map layout when changing prope
       amenities: ['Breakfast'],
       booking_url: 'https://example.com/stay',
     },
+    lodging_price_basis: 'published guide estimate',
     costs: { currency: 'EUR', nightly_allowance_per_unit: 120 },
   };
   render(
@@ -609,7 +628,7 @@ it('uses published room and service cards without turning a starting price into 
   fireEvent.click(screen.getByRole('button', { name: 'Choose' }));
   expect(document.querySelector('.room-reference')).toHaveTextContent('Triple');
   expect(document.querySelector('.room-reference')).toHaveTextContent('Check rate');
-  expect(document.querySelector('#rate')).toHaveTextContent('USD 185');
+  expect(document.querySelector('#rate')).toHaveTextContent('Check rates');
 });
 
 it('keeps evening suggestions optional and links non-shopping prices to their sources', () => {

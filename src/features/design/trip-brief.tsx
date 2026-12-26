@@ -1,11 +1,11 @@
 import { DestinationIcon } from './destination-icon';
-import { destinationActions, selectedCities } from './destination-selection';
+import { destinationActions, placeActions, searchedPlaces, selectedCities } from './destination-selection';
 import { evaluateExpression } from './expressions';
 import { ageField, childAges, partyFieldDisabled } from './travel-party';
-import { missingTripBasics } from './trip-requirements';
+import { missingTripBasics, selected } from './trip-requirements';
 import type { DesignAction, DesignLayer, DesignVariables } from './types';
 
-type Choice = { row?: DesignLayer; label: string; flag?: string; code?: string };
+type Choice = { row?: DesignLayer; label: string; flag?: string; code?: string; placeIndex?: number };
 export type TripFields = Record<string, Record<string, string[]>>;
 type Subgroup = { continent?: Choice; choices: Choice[] };
 
@@ -45,6 +45,15 @@ export function selectedGroups(layer: DesignLayer, variables: DesignVariables, f
     if (sections.size) groups.set(category, sections);
     else groups.delete(category);
   }
+  const places = searchedPlaces(variables);
+  if (places.length) {
+    // Preserve previous browse selections for when the last searched place is removed.
+    groups.delete('Destinations');
+    const section = groups.get('Origin & destination') ?? new Map<string, Subgroup>();
+    section.delete('Region, city or neighborhood');
+    section.set('Going to', { choices: places.map(({ label }, placeIndex) => ({ label, placeIndex })) });
+    groups.set('Origin & destination', section);
+  }
   return groups;
 }
 
@@ -69,7 +78,11 @@ export function TripBrief({ layer, variables, onAction }: {
   const region = String(variables.destinationRegion || '');
   const cities = selectedCities(variables);
   const regionSymbol = String(variables.destinationRegionSymbol || '');
-  function remove({row, label}: Choice) {
+  const places = searchedPlaces(variables);
+  function remove({row, label, placeIndex}: Choice) {
+    if (placeIndex !== undefined)
+      return <button type="button" aria-label={'Remove ' + label}
+        onClick={() => onAction(placeActions(places.filter((_, i) => i !== placeIndex)))}>×</button>;
     const actions = row?.children?.find(child => child.name.startsWith('Remove '))?.interactions?.find(action => action.event === 'ON_CLICK')?.actions;
     return actions && <button type="button" aria-label={'Remove ' + label} onClick={() => onAction(actions)}>×</button>;
   }
@@ -78,7 +91,7 @@ export function TripBrief({ layer, variables, onAction }: {
     {Array.from(groups, ([title, sections]) =>
       Array.from(sections, ([subtitle, group]) => group.choices.length > 0 && <section key={title + ':' + subtitle}>
         {subtitle && <div className="brief-line brief-subtitle"><h4>{subtitle}</h4>{group.continent && remove(group.continent)}</div>}
-        {group.choices.length > 0 && <ul>{group.choices.map(choice => <li key={choice.row?.key ?? choice.label} className="brief-line">
+        {group.choices.length > 0 && <ul>{group.choices.map(choice => <li key={choice.row?.key ?? choice.placeIndex ?? choice.label} className="brief-line">
           <span>{choice.flag && <span aria-hidden="true">{choice.flag} </span>}{choice.label}</span>{remove(choice)}
         </li>)}</ul>}
         {country && country.code === variables.destinationCountry && group.choices.some(c => c.code === country.code) &&
@@ -118,18 +131,41 @@ const interests = new Set(['Shopping', 'Culture & history', 'Activities & recrea
   'Food & drink', 'Events & nightlife', 'Nature & outdoors', 'Wellness & relaxation',
   'Accessibility', 'Practical needs', 'Trip style', 'Must-haves & exclusions', 'Search rules']);
 
+export function locationStep(groups: ReturnType<typeof selectedGroups>, variables: DesignVariables) {
+  const origin = (field: string) => groups.get('Origin & destination')?.get(field)?.choices ?? [];
+  const airports = origin('Departure airports');
+  const airport = airports.length === 1 && airports[0].label.match(/^([A-Z]{3})\b/)?.[1];
+  const departure_from = airport || origin('Leaving from')[0]?.label;
+  const city = origin('Region, city or neighborhood')[0]?.label || origin('Going to')[0]?.label;
+  const uniqueCountries = Array.from(groups.get('Destinations')?.values() ?? [])
+    .flatMap(group => group.choices.map(choice => choice.code));
+  const country = singleCountry(groups);
+  const needsCity = country && !selected(city) && (
+    country.code !== variables.destinationCountry ||
+    !selectedCities(variables).some(item => selected(item.name))
+  );
+  let issue = '';
+  let picker: typeof country;
+  if (!selected(departure_from)) issue = 'Enter an origin under Leaving from.';
+  else if (departure_from.trim().length > 100)
+    issue = 'Leaving from must be a city or airport code of 100 characters or fewer.';
+  else if (!selected(city) && !uniqueCountries.some(selected))
+    issue = 'Select a destination country or enter a city or state under Going to.';
+  else if (needsCity) {
+    issue = 'Choose a destination region where available and at least one city.';
+    picker = country;
+  }
+  return { departure_from, city, countries: uniqueCountries, issue, picker };
+}
+
 export function searchBlockReason(screen: DesignLayer, variables: DesignVariables, fields?:TripFields) {
   const brief = findBrief(screen);
   if (!brief) return 'Trip selections are unavailable.';
   const groups = selectedGroups(brief, variables, fields);
   const choices = (category: string, field: string) =>
     groups.get(category)?.get(field)?.choices.map(choice => choice.label) ?? [];
-  const origin = (field: string) => choices('Origin & destination', field);
-  const airports = origin('Departure airports');
-  const airport = airports.length === 1 && airports[0].match(/^([A-Z]{3})\b/)?.[1];
-  const departure = airport || origin('Leaving from')[0];
-  if (departure?.trim().length > 100)
-    return 'Leaving from must be a city or airport code of 100 characters or fewer.';
+  const locations = locationStep(groups, variables);
+  if (locations.issue) return locations.issue;
   if (variables['61:382']) {
     const budget = Number(variables['61:381']);
     if (!Number.isSafeInteger(budget) || budget < 1 || budget > 100_000_000)
@@ -152,10 +188,7 @@ export function searchBlockReason(screen: DesignLayer, variables: DesignVariable
       return 'In Travel party, check the child count and enter ages from 0 to 17, separated by commas.';
   }
   const missing = missingTripBasics({
-    departure_from: departure,
-    countries: Array.from(groups.get('Destinations')?.values() ?? [])
-      .flatMap(group => group.choices.map(choice => choice.code)),
-    city: origin('Region, city or neighborhood')[0] || origin('Going to')[0],
+    ...locations,
     start_date: variables['61:289'] && variables.departureISO,
     end_date: variables['61:293'] && variables.returnISO,
     party: choices('Travel party', 'Party type')[0],

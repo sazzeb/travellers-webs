@@ -1,0 +1,335 @@
+/* Activity card disclosures */
+#timeline .stop:has(> .twFold) {
+  row-gap: 12px;
+  align-items: start;
+}
+.twFold {
+  container-type: inline-size;
+  grid-column: 1/-1;
+  margin: 0 6px 1px;
+  color: black;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.twFold .twHead {
+  width: 100%;
+  border-top: 1px solid #0001;
+  min-height: 48px;
+  padding: 10px 3px;
+  gap: 11px;
+  font-size: 14px;
+  text-align: left;
+}
+.twFold .twHead:last-of-type {
+  margin-bottom: -5px;
+}
+.twFold svg {
+  flex: none;
+  color: #6337b2;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+}
+.twFold .twHead svg:last-child {
+  margin-left: auto;
+  transition: transform 0.34s;
+}
+.twFold .twHead[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.twFold .twHead[aria-expanded='true'] {
+  font-weight: 800;
+}
+.twFold .twHead:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.twFold .twPane {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.38s cubic-bezier(0.23, 0.9, 0.3, 1);
+}
+.twFold .twPane > div {
+  overflow: hidden;
+  min-height: 0;
+}
+.twFold .twPane:not([inert]) {
+  grid-template-rows: 1fr;
+}
+.twInner {
+  padding: 8px 4px 19px;
+  opacity: 0;
+  transform: translateY(-5px);
+  transition:
+    opacity 0.18s,
+    transform 0.22s;
+}
+.twFold .twPane:not([inert]) .twInner {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.24s 0.06s,
+    transform 0.32s 0.04s;
+}
+.twFold .twTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.twFold .twTitle {
+  font-size: 19px;
+  letter-spacing: -0.45px;
+  line-height: 1.23;
+  display: block;
+}
+.twFold .twCaption {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.twFold .twBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #6337b24a;
+  border-radius: 24px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.twFold .twBadge svg {
+  width: 15px;
+  height: 15px;
+}
+.twFold p {
+  margin: 12px 0;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.twFold .twSplit {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.twFold .twSplit > div {
+  min-width: 0;
+}
+.twFold .twLabel {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.twFold .twLabel svg {
+  width: 16px;
+  height: 16px;
+}
+.twFold .twLinks {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.twFold a,
+.twFold .twLink {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  gap: 5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.twFold a svg,
+.twFold .twLink svg {
+  width: 15px;
+  height: 15px;
+}
+.twFold .twBox {
+  margin: 15px 2px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background: white;
+  box-shadow:
+    0 2px 15px #28123f10,
+    0 0 0 1px #0001;
+}
+.twFold .twBox a.cta {
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  background: var(--p);
+  color: white;
+  border-radius: 30px;
+  font-size: 13px;
+  padding: 11px 15px;
+}
+.twFold .cta svg {
+  color: white;
+  width: 16px;
+}
+.twFold .twTotal {
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+#timeline .twFold .twSources {
+  font-size: 12px;
+  line-height: 1.65;
+}
+#timeline .twFold .twSources summary {
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.twFold summary::marker {
+  color: var(--p);
+}
+.twFold .twRoute {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  position: relative;
+  margin: 18px 0 15px;
+  gap: 6px;
+}
+.twFold .twRoute > div {
+  position: relative;
+  padding-top: 24px;
+}
+.twFold .twRoute > div:nth-child(2) {
+  text-align: center;
+}
+.twFold .twRoute > div:last-child {
+  text-align: right;
+}
+.twRoute:before,
+.twRoute:after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: #0001;
+}
+.twRoute:after {
+  background: var(--p);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.54s 0.08s;
+  z-index: 0;
+}
+.twFold .twPane:not([inert]) .twRoute:after {
+  transform: scaleX(1);
+}
+.twRoute > div:before {
+  box-sizing: content-box;
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  border: 3px solid white;
+  background: var(--p);
+  box-shadow: 0 0 0 1px var(--p);
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  z-index: 1;
+}
+.twRoute > div:nth-child(2):before {
+  left: calc(50% - 6px);
+}
+.twRoute > div:last-child:before {
+  left: auto;
+  right: 1px;
+}
+.twRoute strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.twFold .twInputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.twFold .twInputs input {
+  width: 74px;
+  padding: 7px 5px;
+  border: 1px solid #0002;
+  border-radius: 9px;
+  margin: 0;
+  font: inherit;
+  text-align: center;
+  cursor: text;
+}
+.twFold .twInputs button {
+  padding: 6px;
+}
+.twFold .twInputs svg {
+  width: 15px;
+}
+.twFold .twNote {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 13px;
+  margin-top: 13px;
+}
+.twFold .twNote svg {
+  margin-top: 1px;
+  flex: none;
+}
+.twFold button:focus-visible,
+.twFold a:focus-visible {
+  outline: 2px solid var(--p);
+  outline-offset: -2px;
+}
+.twFold .twTotal.twLong {
+  font-size: 15px;
+  letter-spacing: normal;
+}
+.twFold .twTop > div {
+  min-width: 0;
+}
+.twFold .twInputs input:focus-visible {
+  outline: 2px solid var(--p);
+}
+@container (max-width:425px) {
+  .twFold .twSplit {
+    grid-template-columns: 1fr;
+  }
+  .twFold .twRoute strong {
+    font-size: clamp(12px, 5cqi, 16px);
+  }
+  .twFold .twBox {
+    padding: 12px;
+  }
+  .twFold .twBox a.cta {
+    width: 100%;
+  }
+  .twFold .twInputs {
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twFold .twPane,
+  .twFold .twInner,
+  .twFold .twHead svg,
+  .twFold .twRoute:after {
+    transition: none !important;
+  }
+}

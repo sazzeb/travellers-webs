@@ -22,8 +22,9 @@ export const empty = {
 export type Planner = typeof empty;
 export type Edit = (patch: Partial<Planner>) => void;
 export type Section = (typeof sections)[number][0];
-export const money = (cents: number) =>
-  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const plannerAmount = (hidden: boolean) => (cents: number) =>
+  hidden ? '••••' : currency.format(cents / 100);
 const park = '/images/park-guell.jpg';
 export const inspiration: SavedTrip = {
   id: 'example',

@@ -1,267 +1,26 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { TravelerId } from './traveler-id';
 import { type TripResult, validateResult } from './search-result';
 import type { Recommendation } from './types';
 
+import { Photo, StayDetail } from './nearby-detail';
+import {
+  type Stay,
+  type Results,
+  quoted,
+  expired,
+  distance,
+  miles,
+  propertyTotal,
+} from './nearby-listing';
+import { roomPrice } from './accommodation-details';
+import { usd } from '@/lib/currency';
+
 export type NearbyOptions = {
   result: TripResult;
   replace: (originId: string, replacement: TripResult) => void;
 };
-type Stay = {
-  id: string;
-  name: string;
-  city: string;
-  address?: string;
-  description?: string;
-  amenities: string[];
-  stay_type?: string;
-  photos: string[];
-  miles: number;
-  rating_out_of_five?: number;
-  reviews: number;
-  published_price?: string;
-  total: number;
-  basis: string;
-  expires_at?: string;
-  source: string;
-  attribution: string;
-};
-type Results = {
-  radius: number;
-  nights: number;
-  travelers: number;
-  rooms: number;
-  start?: string;
-  end?: string;
-  stays: Stay[];
-};
-
-const money = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 0,
-});
-const miles = (n: number) => n + (n === 1 ? ' mile' : ' miles');
-const quoted = (s: Stay) => s.basis === 'dated supplier quote';
-const expired = (s: Stay) => quoted(s) && !(Date.parse(s.expires_at ?? '') > Date.now());
-const distance = (s: Stay) => (s.miles < 0.05 ? '< 0.1 miles' : miles(Number(s.miles.toFixed(1))));
-
-function stayDate(value?: string) {
-  if (!value) return 'Flexible';
-  const date = new Date(value.slice(0, 10) + 'T12:00:00Z');
-  return Number.isNaN(+date)
-    ? value
-    : date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
-}
-
-function Photo({ stay, gallery = false }: { stay: Stay; gallery?: boolean }) {
-  const [index, setIndex] = useState(0);
-  const [failed, setFailed] = useState<string[]>([]);
-  const photos = stay.photos.filter((url) => url && !failed.includes(url));
-  const current = index % (photos.length || 1);
-  const photo = photos[current];
-  const image = photo ? (
-    <img
-      key={photo}
-      src={photo.replace(/^http:/i, 'https:')}
-      alt={stay.name}
-      loading={gallery ? 'eager' : 'lazy'}
-      onError={() => setFailed((urls) => [...urls, photo])}
-    />
-  ) : (
-    <span className="near-placeholder">
-      <Icon name="bed" />
-    </span>
-  );
-  if (!gallery) return image;
-  return (
-    <div className="stay-scene">
-      {image}
-      <span className="stay-distance">
-        <Icon name="pin" size={16} />
-        {distance(stay)} away
-      </span>
-      {photos.length > 1 && (
-        <div>
-          <button
-            aria-label="Previous photo"
-            onClick={() => setIndex((current + photos.length - 1) % photos.length)}
-          >
-            ←
-          </button>
-          <b aria-live="polite">
-            {current + 1} / {photos.length}
-          </b>
-          <button aria-label="Next photo" onClick={() => setIndex((current + 1) % photos.length)}>
-            →
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Refresh the total and comparison even if the traveler leaves the dialog open.
-function useQuoteExpired(expiresAt?: string) {
-  const expires = Date.parse(expiresAt ?? '');
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!(expires > now)) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(2147483647, expires - now + 1));
-    return () => clearTimeout(timer);
-  }, [expires, now]);
-  return !(expires > now);
-}
-
-function StayDetail({
-  stay,
-  original,
-  results,
-  length,
-  party,
-  heart,
-  busy,
-  choose,
-}: {
-  stay: Stay;
-  original: Recommendation;
-  results: Results;
-  length: string;
-  party: string;
-  heart: ReactNode;
-  busy: boolean;
-  choose: () => void;
-}) {
-  const { nights, rooms = 1 } = results;
-  const isQuote = quoted(stay);
-  const { accommodation, costs, itinerary } = original;
-  const isExpired = useQuoteExpired(stay.expires_at) && isQuote;
-  const originalExpired = useQuoteExpired(accommodation?.quote?.expires_at);
-  const difference =
-    !isExpired &&
-    nights > 0 &&
-    results.start &&
-    results.end &&
-    itinerary?.[0]?.date === results.start &&
-    itinerary.at(-1)?.date === results.end &&
-    accommodation?.name &&
-    costs?.currency === 'USD' &&
-    costs.lodging != null &&
-    (!accommodation.quote || !originalExpired)
-      ? stay.total - costs.lodging
-      : null;
-  return (
-    <>
-      <div className="near-detail">
-        <Photo stay={stay} gallery />
-        <div className="stay-grid">
-          <div>
-            <div className="stay-identity">
-              <div>
-                <small>
-                  {(stay.stay_type || 'Stay').replaceAll('_', ' ')} · {stay.city}
-                </small>
-                <h3>{stay.name}</h3>
-              </div>
-              {heart}
-            </div>
-            {stay.rating_out_of_five != null && (
-              <div className="near-stars">
-                <Icon name="star" />
-                <b>{stay.rating_out_of_five} / 5</b>
-                {stay.reviews > 0 && ' · ' + stay.reviews + ' reviews'}
-              </div>
-            )}
-            {stay.address && <p>{stay.address}</p>}
-            {stay.amenities.length > 0 && (
-              <ul>
-                {stay.amenities.map((amenity) => (
-                  <li key={amenity}>
-                    <Icon name="check" size={16} />
-                    {amenity.replaceAll('_', ' ')}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {difference !== null && (
-              <p>
-                {difference === 0
-                  ? 'Same estimated total as'
-                  : money.format(Math.abs(difference)) +
-                    (difference < 0 ? ' less than' : ' more than')}{' '}
-                {accommodation?.name} for the same dates.
-              </p>
-            )}
-            {stay.description && <p>{stay.description}</p>}
-            <div className="stay-source">
-              {/^https?:\/\//i.test(stay.source) && (
-                <a href={stay.source} target="_blank" rel="noreferrer">
-                  Listing source ↗
-                </a>
-              )}{' '}
-              {stay.attribution}
-            </div>
-          </div>
-          <section className="stay-bill">
-            <div className="stay-dates">
-              <div>
-                <small>Check-in</small>
-                <b>{stayDate(results.start)}</b>
-              </div>
-              <Icon name="arrow" size={18} />
-              <div>
-                <small>Check-out</small>
-                <b>{stayDate(results.end)}</b>
-              </div>
-            </div>
-            <p>
-              {length} · {party}
-            </p>
-            {stay.published_price && <p>Published price · {stay.published_price}</p>}
-            {nights > 0 && !isExpired && (
-              <>
-                <div>
-                  <span>
-                    {money.format(stay.total / (nights * rooms))} × {length}
-                    {rooms > 1 ? ' × ' + rooms + ' rooms' : ''}
-                  </span>
-                  <strong>{money.format(stay.total)}</strong>
-                </div>
-                <div className="stay-fees">
-                  <span>
-                    {isQuote
-                      ? 'Supplier quote'
-                      : stay.basis === 'allowance'
-                        ? 'Planning allowance'
-                        : 'Guide estimate'}
-                  </span>
-                  <span>{isQuote ? 'Fees included' : 'Fees unconfirmed'}</span>
-                </div>
-              </>
-            )}
-          </section>
-        </div>
-      </div>
-      <div className="stay-decision">
-        <div aria-live="polite">
-          <small>{isQuote ? 'Quoted total' : 'Estimated total'}</small>
-          <strong>
-            {isExpired ? 'Quote expired' : nights ? money.format(stay.total) : 'Day trip'}
-          </strong>
-        </div>
-        <button className="cta" disabled={busy || isExpired} onClick={choose}>
-          {busy ? 'Updating trip…' : 'Use this stay'} <Icon name="arrow" />
-        </button>
-      </div>
-    </>
-  );
-}
 
 export function NearbyStays({
   match,
@@ -359,7 +118,7 @@ export function NearbyStays({
   }
   const stays = [...(results?.stays ?? [])];
   if (order === 'Lowest price') {
-    const amount = (s: Stay) => (expired(s) || s.basis === 'allowance' ? Infinity : s.total);
+    const amount = (s: Stay) => propertyTotal(s) ?? Infinity;
     stays.sort((a, b) => amount(a) - amount(b));
   } else if (order === 'Top rated')
     stays.sort((a, b) => (b.rating_out_of_five ?? -1) - (a.rating_out_of_five ?? -1));
@@ -421,19 +180,33 @@ export function NearbyStays({
   function price(s: Stay) {
     if (!nights) return <span>Day trip</span>;
     if (expired(s)) return <span>Quote expired</span>;
-    const night = money.format(s.total / (nights * rooms));
-    const basis = quoted(s)
-      ? 'Fees included'
-      : s.basis === 'allowance'
-        ? 'Planning allowance'
-        : 'Guide estimate';
+    const total = propertyTotal(s);
+    if (total == null) {
+      if (s.published_room?.rate)
+        return (
+          <>
+            <b>{roomPrice(s.published_room)}</b>
+            <span>Published rate · {s.published_room.name}</span>
+          </>
+        );
+      return s.published_price ? (
+        <>
+          <b>{s.published_price}</b>
+          <span>Guide price · Check dates</span>
+        </>
+      ) : (
+        <b>Check rates</b>
+      );
+    }
+    const night = usd.format(total / (nights * rooms));
+    const basis = quoted(s) ? 'Fees included' : 'Guide estimate';
     return (
       <>
         <div>
           <strong>{night}</strong> / night{rooms > 1 ? ' per room' : ''}
         </div>
         <span>
-          {money.format(s.total)} total · {basis}
+          {usd.format(total)} total · {basis}
         </span>
       </>
     );
@@ -554,7 +327,14 @@ export function NearbyStays({
                   }}
                 >
                   {['Nearest first', 'Lowest price', 'Top rated', 'Shortlist first'].map((o) => (
-                    <option key={o}>{o}</option>
+                    <option
+                      key={o}
+                      disabled={
+                        o === 'Lowest price' && !stays.some((s) => propertyTotal(s) != null)
+                      }
+                    >
+                      {o}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -611,7 +391,7 @@ export function NearbyStays({
           )
         )}
         <div className="near-footer">
-          Straight-line distances · Prices in USD · Confirm rates and availability
+          Straight-line distances · Only supplier quotes match your dates · Confirm availability
         </div>
       </dialog>
     </>

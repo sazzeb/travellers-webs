@@ -15,6 +15,7 @@ const extraKeys = new Set([
   'destinationRegion',
   'destinationRegionSymbol',
   'destinationCities',
+  'destinationSearches',
 ]);
 
 // The account builder uses the original destination, dates and budget bindings.

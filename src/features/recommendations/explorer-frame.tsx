@@ -23,10 +23,14 @@ function jump(doc: Document, id: string) {
 
 export function ExplorerFrame({
   children,
+  back,
   destinationCount,
+  single = false,
 }: {
   children: ReactNode;
+  back?: { label: string; onClick: () => void };
   destinationCount?: number;
+  single?: boolean;
 }) {
   const embedded = destinationCount !== undefined;
   const [body, setBody] = useState<HTMLElement | null>(null);
@@ -98,7 +102,14 @@ export function ExplorerFrame({
       data-expanded={expanded}
     >
       <div className="explorer-tool">
-        <strong>Current recommendation</strong>
+        {back ? (
+          <button className="explorer-back" type="button" onClick={back.onClick}>
+            <Icon name="arrow" />
+            {back.label}
+          </button>
+        ) : (
+          <strong>Current recommendation</strong>
+        )}
         <button
           type="button"
           aria-label={expanded ? 'Close expanded view' : 'Expand recommendation'}
@@ -109,32 +120,36 @@ export function ExplorerFrame({
         </button>
       </div>
       <nav className="explorer-jumps" aria-label="Recommendation sections">
-        {sections.map(([id, label]) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={active === id}
-            disabled={!body}
-            onClick={(event) => {
-              const panel = event.currentTarget.closest('section');
-              if (panel && panel.getBoundingClientRect().bottom > window.innerHeight) {
-                panel.scrollIntoView({
-                  block: 'start',
-                  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                    ? 'instant'
-                    : 'smooth',
-                });
-              }
-              if (body) jump(body.ownerDocument, id);
-            }}
-          >
-            {id === 'xother'
-              ? destinationCount === 1
-                ? '1 destination'
-                : destinationCount + ' destinations'
-              : label}
-          </button>
-        ))}
+        {sections
+          .filter(([id]) => !single || id !== 'xother')
+          .map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={active === id}
+              disabled={!body}
+              onClick={(event) => {
+                const panel = event.currentTarget.closest('section');
+                if (panel && panel.getBoundingClientRect().bottom > window.innerHeight) {
+                  panel.scrollIntoView({
+                    block: 'start',
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                      ? 'instant'
+                      : 'smooth',
+                  });
+                }
+                if (body) jump(body.ownerDocument, id);
+              }}
+            >
+              {id === 'xother'
+                ? destinationCount === 1
+                  ? '1 destination'
+                  : destinationCount + ' destinations'
+                : single && id === 'xcompare'
+                  ? 'Trip scores'
+                  : label}
+            </button>
+          ))}
       </nav>
       {frame}
     </section>

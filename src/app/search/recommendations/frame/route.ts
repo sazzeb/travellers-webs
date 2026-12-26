@@ -13,6 +13,7 @@ async function explorerFrame() {
     <link rel="stylesheet" href="/design/explorer-base.css">
     <style>${mapCss}</style>
     <link rel="stylesheet" href="/design/explorer-live.css">
+    <link rel="stylesheet" href="/design/stop-details.css">
     </head><body class="web"></body></html>`;
 }
 

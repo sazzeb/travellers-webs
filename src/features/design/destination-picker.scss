@@ -88,9 +88,6 @@ body:has(.destination-picker[open]) {
       color: var(--accent);
       border-radius: 16px;
       padding: 6px 12px;
-      &[aria-pressed='true'] {
-        background: var(--tint);
-      }
       &:hover {
         text-decoration: underline;
       }
@@ -137,6 +134,10 @@ body:has(.destination-picker[open]) {
       color: white;
       border-color: #602bb6;
     }
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
   footer {
     border-top: 1px solid var(--line);

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolveActions } from './expressions';
 import { linkNextFilterStep } from './filter-navigation';
-import { findBrief, selectedGroups, singleCountry } from './trip-brief';
+import { findBrief, locationStep, selectedGroups, singleCountry } from './trip-brief';
 import { commitDesignTransition } from './transitions';
 import type { DesignAction, DesignLayer, DesignRuntime, DesignVariables } from './types';
 
@@ -54,6 +54,19 @@ export function fetchScreen(id: string): Promise<DesignLayer> {
   });
 }
 
+// History and bookmarked filter URLs don't pass through the form's click handlers.
+async function checkSearchEntry(screen: DesignLayer, variables: DesignVariables) {
+  if (location.pathname !== '/search' || !screen.name.startsWith('Search Trip · ') ||
+      screen.children?.some(child => child.name === 'Origin & destination · Form')) return screen;
+  const brief = findBrief(screen);
+  if (!brief || !locationStep(selectedGroups(brief, variables), variables).issue) return screen;
+  const first = await fetchScreen(screen.name.includes(' · Dark · ') ? '61:78122' : '61:58378');
+  const url = new URL(location.href);
+  url.searchParams.delete('screen');
+  history.replaceState({ screen: first.id }, '', url);
+  return first;
+}
+
 export function useDesignPrototype(initialScreen: string, scope: string, embedded = false) {
   const [screen, setScreen] = useState<DesignLayer>();
   const [overlays, setOverlays] = useState<DesignLayer[]>([]);
@@ -74,7 +87,7 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
       fetch('/design/runtime.json', { signal: AbortSignal.timeout(15000) }).then((response) => response.json() as Promise<DesignRuntime>),
       fetchScreen(id),
     ])
-      .then(([data, initial]) => {
+      .then(async ([data, initial]) => {
         if (disposed) return;
         runtime.current = data;
         currentVariables.current = { ...data.variables, '61:5': '', '61:6': false, '61:7': false, '61:9': true, '7:206': '' };
@@ -86,9 +99,11 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
           } catch { /* Use a new search when tab storage is unavailable. */ }
         }
 
+        const entry = embedded ? initial : await checkSearchEntry(initial, currentVariables.current);
+        if (disposed) return;
         setVariables(currentVariables.current);
         setReviewMode(review);
-        setScreen(initial);
+        setScreen(entry);
         setLoading(false);
       })
       .catch((cause) => {
@@ -184,6 +199,7 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
       const target = new URLSearchParams(location.search).get('screen') ?? initialScreen;
       ++navigationVersion.current;
       fetchScreen(target)
+        .then(next => checkSearchEntry(next, currentVariables.current))
         .then((next) => {
           setScreen(next);
           setOverlays([]);

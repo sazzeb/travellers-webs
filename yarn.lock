@@ -1032,6 +1032,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@photostructure/tz-lookup@npm:^11.8.0":
+  version: 11.8.0
+  resolution: "@photostructure/tz-lookup@npm:11.8.0"
+  checksum: 10c0/95795bce6db2c6ddca1cfc8e8d5c64d5a5f5b30311618c9f3e7f3af74c4e9ba32c074da63fd074e6628721bac738744fe9139189213699a201cd2d54af148a83
+  languageName: node
+  linkType: hard
+
 "@playwright/test@npm:^1.65.1":
   version: 1.65.1
   resolution: "@playwright/test@npm:1.65.1"
@@ -6197,6 +6204,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "travelwise@workspace:."
   dependencies:
+    "@photostructure/tz-lookup": "npm:^11.8.0"
     "@playwright/test": "npm:^1.65.1"
     "@tailwindcss/turbopack": "npm:4.3.3"
     "@testing-library/dom": "npm:^10.4.2"

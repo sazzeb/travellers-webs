@@ -11,7 +11,6 @@ export const sections = [
   ['connections', 'Connected services', 'plug'],
   ['security', 'Account security', 'shield'],
   ['help', 'Help & support', 'help'],
-  ['journal', 'Trip journal', 'pin'],
 ] as const;
 
 export const sectionDescriptions: Record<(typeof sections)[number][0], string> = {
@@ -27,14 +26,14 @@ export const sectionDescriptions: Record<(typeof sections)[number][0], string> =
   connections: 'Manage integrations and offline access.',
   security: 'Review devices and sign-in options.',
   help: 'Get answers to your travel planning questions.',
-  journal: 'Record favorite moments from your travels.',
 };
 
 export const aliases: Record<string, string> = {
   bills: 'wallet',
   spending: 'wallet',
   goals: 'wallet',
-  'check-ins': 'journal',
+  journal: 'trips',
+  'check-ins': 'trips',
   advisors: 'help',
   weekend: 'trips',
   plans: 'trips',
@@ -46,5 +45,7 @@ export function accountPath(id: string) {
 }
 
 export function currentSearchesPath(resultId?: string) {
-  return '/account/trips?tab=searches' + (resultId ? '&result=' + encodeURIComponent(resultId) : '');
+  return (
+    '/account/trips?tab=searches' + (resultId ? '&result=' + encodeURIComponent(resultId) : '')
+  );
 }

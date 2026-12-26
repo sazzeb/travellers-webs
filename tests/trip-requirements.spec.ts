@@ -22,24 +22,35 @@ test('Search now requires the four trip basics even when steps are skipped', asy
     form.locator('[data-design-name="Option · ' + name + '"]').first();
   const search = form.getByRole('button', { name: 'Search now' });
   await expect(page.getByText(/Required: origin & destination/)).toBeVisible();
+  const origin = page.getByLabel('Leaving from', { exact: true });
+  await origin.fill('DFW');
+  await origin.press('Enter');
+  await form.locator('[data-design-name="Continue"]').click();
+  await expect(page.getByText(/Select a destination country/)).toBeVisible();
+  await form.locator('[data-design-name="Europe · Continent radio"]').click();
+  await page.locator('[data-design-name="Scrollable filter steps"]')
+    .getByRole('button', { name: 'Shopping', exact: true }).click();
+  await expect(page.getByText(/Select a destination country/)).toBeVisible();
+  await form.locator('[data-design-name="Country · France"]').click();
+  await form.locator('[data-design-name="Country · Italy"]').click();
+  await origin.fill('');
+  await origin.press('Enter');
+  await form.locator('[data-design-name="Continue"]').press('Enter');
+  await expect(page.getByText(/Enter an origin/)).toBeVisible();
+  await origin.fill('DFW');
+  await origin.press('Enter');
   await step('Shopping');
   await option('Local markets').click();
   await option('Farmers markets').click();
   await step('Search rules');
   await expect(search).toBeDisabled();
   await expect(search).toHaveAccessibleDescription(
-    /destination.*departure date.*return date.*party type.*stay type/,
+    /departure date.*return date.*party type.*stay type/,
   );
   await search.press('Enter');
   await search.click({ force: true });
   expect(requests).toBe(0);
 
-  await step('Origin & destination');
-  const origin = page.getByLabel('Leaving from', { exact: true });
-  await origin.fill('DFW');
-  await origin.press('Enter');
-  await form.locator('[data-design-name="Europe · Continent radio"]').click();
-  await form.locator('[data-design-name="Country · France"]').click();
   await step('Dates & duration');
   for (const [index, day] of ['12', '16'].entries()) {
     await page.locator('.date-trigger').nth(index).click();

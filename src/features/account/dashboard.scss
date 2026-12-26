@@ -305,14 +305,6 @@
   .tw-card {
     border: 1px solid var(--line);
     background: var(--paper);
-    .tw-check-in {
-      border: 1px solid var(--edge);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-    .tw-between:has(.tw-check-in) + p {
-      margin-top: 4px;
-    }
     .tw-between > a svg,
     .tw-stop > svg {
       color: var(--accent);

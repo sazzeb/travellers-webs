@@ -1,0 +1,153 @@
+dialog.tw-checkout {
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  background: #fff;
+  color: #211c28;
+  border: 0;
+  border-radius: 22px;
+  padding: clamp(18px, 4vw, 29px);
+  box-shadow: 0 24px 80px #160e3440;
+  font-size: 14px;
+  line-height: 1.5;
+  &::backdrop {
+    background: #19102980;
+    backdrop-filter: blur(4px);
+  }
+  form,
+  fieldset {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  header,
+  .booking-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+  }
+  header button {
+    background: #f4f1f8;
+    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    font-size: 21px;
+  }
+  header small,
+  a,
+  .select-all {
+    color: #6337b2;
+    font-weight: 700;
+  }
+  h2 {
+    font-weight: 750;
+    font-size: 26px;
+    letter-spacing: -0.7px;
+  }
+  small {
+    display: block;
+    color: #675f71;
+    font-size: 12px;
+  }
+  .select-all {
+    justify-self: start;
+  }
+  fieldset {
+    border: 1px solid #e7e0ee;
+    padding: 12px 16px;
+    border-radius: 16px;
+  }
+  legend {
+    font-weight: 700;
+    padding-inline: 5px;
+  }
+  label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+  }
+  input {
+    accent-color: #6337b2;
+    flex: none;
+    width: 17px;
+    height: 17px;
+  }
+  input[type='number'] {
+    border: 1px solid #cec6d7;
+    padding: 10px;
+    border-radius: 10px;
+    width: 55%;
+    height: auto;
+  }
+  .booking-lines {
+    max-height: 37dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .booking-lines label {
+    border-bottom: 1px solid #ebe7f0;
+    padding: 14px 2px;
+  }
+  label span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  label:has(input:disabled),
+  button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .booking-total {
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .pay {
+    border-radius: 13px;
+    background: #6337b2;
+    color: white;
+    font-weight: 700;
+    padding: 13px;
+  }
+  [role='alert'] {
+    color: #a52c30;
+  }
+}
+.booking-notice {
+  background: #fff4d9;
+  color: #744100;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.tw-workspace .booking-history {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  details {
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    margin-top: 5px;
+  }
+  button {
+    margin: 6px 6px 0 0;
+  }
+  .credit {
+    font-size: 28px;
+    letter-spacing: -1px;
+  }
+}
+.tw-workspace .book-choice {
+  color: var(--accent);
+  font-weight: 700;
+  margin: 6px 0;
+}

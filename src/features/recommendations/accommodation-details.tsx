@@ -1,5 +1,6 @@
+import { currencyFormatter } from '@/lib/currency';
 import { detail, display } from './listing-values';
-import { StopPhoto } from './daily-itinerary';
+import { StopPhoto } from './stop-content';
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { locationOf, type Recommendation, type PublishedRoom } from './types';
@@ -28,12 +29,7 @@ export function roomCards(hotel: NonNullable<Recommendation['accommodation']>): 
 export function roomPrice({ rate, rate_url }: PublishedRoom) {
   if (!rate && rate_url) return 'Check rate for dates';
   if (!rate) return 'Check rate';
-  const amount = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: rate.currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(rate.amount);
+  const amount = currencyFormatter(rate.currency, 2).format(rate.amount);
   return (rate.from_price ? 'From ' : '') + amount + (rate.per_night ? ' / night' : '');
 }
 
@@ -221,9 +217,10 @@ export function AccommodationDetails({
         )}
         <p className="small">
           {cards.some((room) => room.rate) && 'Published prices are not quotes for your dates. '}
-          {!(hotel.details?.room_refresh_pending && hotel.details?.website_status === 'timed_out') &&
-            inspectionNotes[hotel.details?.website_status ?? '']} Confirm room availability and rates
-          with the property.
+          {!(
+            hotel.details?.room_refresh_pending && hotel.details?.website_status === 'timed_out'
+          ) && inspectionNotes[hotel.details?.website_status ?? '']}{' '}
+          Confirm room availability and rates with the property.
         </p>
         {site?.offers?.map((offer) => (
           <a className="link" key={offer.link} href={offer.link} target="_blank" rel="noreferrer">

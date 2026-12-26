@@ -1,6 +1,10 @@
+import { useQuoteExpired } from './use-quote-expired';
+import { BookButton, useBookingDraft } from '../booking/checkout';
+import { countryName, travelerCount } from './trip-summary';
 import { useContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import { TravelerId } from './traveler-id';
-import { savedPrefix, savedTrip } from '@/features/account/saved-trips';
+import { savedTrip, setTripSaved, useSavedTrips } from '@/features/account/saved-trips';
+import { singleStay } from '@/features/account/trip-archive';
 import { AccommodationDetails, roomCards, RoomRateLink } from './accommodation-details';
 import { AccommodationPhoto } from './accommodation-photo';
 import { NearbyStays, type NearbyOptions } from './nearby-stays';
@@ -14,6 +18,8 @@ export function AccommodationStay({
   alternative,
   showBar,
   nearby,
+  single = false,
+  backLabel = 'Back to filters',
   close,
   children,
 }: {
@@ -22,20 +28,15 @@ export function AccommodationStay({
   alternative: boolean;
   showBar: boolean;
   nearby?: NearbyOptions;
+  single?: boolean;
+  backLabel?: string;
   close: () => void;
   children: ReactNode;
 }) {
-  const traveler = useContext(TravelerId);
-  const key = savedPrefix(traveler ?? 'guest') + match.id;
-  const [saved, setSaved] = useState(() => {
-    try {
-      return localStorage.getItem(key) !== null;
-    } catch {
-      return false;
-    }
-  });
+  const traveler = useContext(TravelerId) ?? 'guest';
+  const saved = useSavedTrips(traveler).some((trip) => trip.id === match.id);
   const [tab, setTab] = useState('overview');
-  const [roomIndex, setRoomIndex] = useState(0);
+  const { roomIndex, setRoomIndex } = useBookingDraft();
   const [visible, setVisible] = useState(false);
   const quoteBox = useRef<HTMLElement>(null);
   const shareDialog = useRef<HTMLDialogElement>(null);
@@ -50,9 +51,12 @@ export function AccommodationStay({
   }, []);
   function save() {
     try {
-      if (saved) localStorage.removeItem(key);
-      else localStorage.setItem(key, JSON.stringify(savedTrip(match)));
-      setSaved(!saved);
+      setTripSaved(
+        traveler,
+        savedTrip(match),
+        !saved,
+        singleStay(match, nearby?.result, alternative),
+      );
     } catch {
       window.alert('Saving a stay requires browser storage.');
     }
@@ -60,14 +64,9 @@ export function AccommodationStay({
   const { accommodation: hotel, costs, fit, itinerary } = match;
   const quote = hotel?.quote;
   const expires = Date.parse(quote?.expires_at ?? '');
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!(expires > now)) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(2147483647, expires - now + 1));
-    return () => clearTimeout(timer);
-  }, [expires, now]);
+  const quoteExpired = useQuoteExpired(quote?.expires_at);
   if (!hotel) return null;
-  const quoted = quote && fit?.lodging_quote_matched && expires > now;
+  const quoted = quote && fit?.lodging_quote_matched && !quoteExpired;
   const expired = !!quote && !quoted;
   const booking = quoted ? quote.booking_url : expired ? undefined : hotel.booking_url;
   const external = [
@@ -79,14 +78,12 @@ export function AccommodationStay({
     [costs?.currency, amount.toLocaleString('en-US', { maximumFractionDigits: 2 })]
       .filter(Boolean)
       .join(' ');
-  const guests = costs?.routes?.reduce((total, route) => total + (route.travelers ?? 0), 0);
+  const guests = travelerCount(match);
   const nights = itinerary?.length ? itinerary.length - 1 : null;
   const type =
     hotel.stay_type?.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()) || 'Stay';
   const destination = match.destination.replaceAll('/', ' · ');
-  const country = /^[A-Z]{2}$/.test(match.country)
-    ? new Intl.DisplayNames(['en'], { type: 'region' }).of(match.country)
-    : match.country;
+  const country = countryName(match.country);
   const region =
     nearby &&
     hotel.regions?.findLast(
@@ -95,11 +92,17 @@ export function AccommodationStay({
   const rating =
     hotel.rating_out_of_five == null ? null : Number(hotel.rating_out_of_five.toFixed(2));
   const site = hotel.details?.official_site;
-  const room = roomCards(hotel)[roomIndex];
+  const rooms = roomCards(hotel);
+  const room = rooms[roomIndex];
   const reviews = site?.rating?.count ?? hotel.reviews?.length;
   const photos = matches.flatMap((m) => m.accommodation?.photos?.slice(0, 1) ?? []).slice(0, 3);
   const label = alternative ? 'Alternative' : 'Recommendation';
-  const estimate = !expired && nights !== 0 ? costs?.nightly_allowance_per_unit : undefined;
+  const estimate =
+    !expired && nights !== 0 && match.lodging_price_basis === 'published guide estimate'
+      ? costs?.nightly_allowance_per_unit
+      : undefined;
+  const allowance = !quoted && !expired && nights !== 0 && estimate == null;
+  const guide = allowance && !rooms.some((r) => r.rate) && hotel.published_price;
   const rate = quoted
     ? money(quote.total_usd_including_fees)
     : estimate != null
@@ -113,7 +116,7 @@ export function AccommodationStay({
   const summary = quoted
     ? 'Including fees'
     : estimate != null
-      ? 'Estimate per unit'
+      ? 'Guide estimate per unit'
       : 'Confirm with property';
   const reviewLink = (
     <>
@@ -159,7 +162,7 @@ export function AccommodationStay({
     <>
       <div id="stay" role="region" aria-labelledby="stay-name">
         <div className="flex crumb">
-          <button onClick={close} aria-label="Back to filters">
+          <button onClick={close} aria-label={backLabel}>
             Stays
           </button>
           <Icon name="chevron" />
@@ -172,7 +175,7 @@ export function AccommodationStay({
             </>
           )}
           <b>{destination}</b>
-          {!nearby && (
+          {!nearby && !single && (
             <a href="#xother" className="link">
               {label} {matches.indexOf(match) + 1} of {matches.length}
             </a>
@@ -204,44 +207,47 @@ export function AccommodationStay({
               </a>
             )}
             {nearby && <NearbyStays match={match} matches={matches} options={nearby} />}
+            <BookButton />
           </div>
         </div>
         <div className="mhero">
           <AccommodationPhoto name={hotel.name} photos={hotel.photos} />
           <div id="mactions">{actions}</div>
         </div>
-        <div id="hub">
-          <div className="row">
-            <b>Trip recommendations</b>
-            <a href="#xother">See all {matches.length} ↗</a>
+        {!single && (
+          <div id="hub">
+            <div className="row">
+              <b>Trip recommendations</b>
+              <a href="#xother">See all {matches.length} ↗</a>
+            </div>
+            <div className="tiles">
+              <a href="#xatlas">
+                <div id="miniMap">
+                  <Icon name="map" />
+                </div>
+                Trip map
+              </a>
+              <a href="#xcompare">
+                <div id="miniPlot">
+                  {matches.slice(0, 4).map((m) => (
+                    <i key={m.id} style={{ width: (m.experience?.score ?? 0) + '%' }} />
+                  ))}
+                </div>
+                Charts
+              </a>
+              <a href="#xother">
+                <div id="miniTrips">
+                  {photos.length ? (
+                    photos.map((src, i) => <img alt="" key={i} src={src} />)
+                  ) : (
+                    <Icon name="layers" />
+                  )}
+                </div>
+                {matches.length} trips
+              </a>
+            </div>
           </div>
-          <div className="tiles">
-            <a href="#xatlas">
-              <div id="miniMap">
-                <Icon name="map" />
-              </div>
-              Trip map
-            </a>
-            <a href="#xcompare">
-              <div id="miniPlot">
-                {matches.slice(0, 4).map((m) => (
-                  <i key={m.id} style={{ width: (m.experience?.score ?? 0) + '%' }} />
-                ))}
-              </div>
-              Charts
-            </a>
-            <a href="#xother">
-              <div id="miniTrips">
-                {photos.length ? (
-                  photos.map((src, i) => <img alt="" key={i} src={src} />)
-                ) : (
-                  <Icon name="layers" />
-                )}
-              </div>
-              {matches.length} trips
-            </a>
-          </div>
-        </div>
+        )}
       </div>
       <dialog ref={shareDialog} aria-label="Share stay">
         <div className="row">
@@ -284,7 +290,7 @@ export function AccommodationStay({
             {hotel.description && <p>{hotel.description}</p>}
             {children}
             <button className="link" onClick={close}>
-              Back to filters
+              {backLabel}
             </button>
           </section>
           <section id="amenities">
@@ -319,6 +325,7 @@ export function AccommodationStay({
               )}
             </div>
             <div id="roomname">{summary}</div>
+            {guide && <p className="small">Guide price: {guide} · Not a quote for your dates.</p>}
             {room && (
               <div className="room-reference">
                 <b>{room.name}</b>
@@ -357,7 +364,7 @@ export function AccommodationStay({
             </div>
             <div className="cost" id="bill">
               {Object.entries({
-                Lodging: costs.lodging,
+                [allowance ? 'Lodging allowance' : 'Lodging']: costs.lodging,
                 Transport: costs.transport,
                 Meals: costs.meals,
                 Activities: costs.activities,

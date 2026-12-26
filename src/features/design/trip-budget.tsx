@@ -1,11 +1,7 @@
+import { wholeDollars } from '@/lib/currency';
 import type { DesignAction, DesignVariables } from './types';
 
 const sliderLimit = 20000;
-const dollars = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-});
 
 export function TripBudget({
   variables,
@@ -39,7 +35,7 @@ export function TripBudget({
       <p>Use a total, a per-person amount, or a custom range.</p>
       <div className="budget-summary">
         <strong>Total plan ceiling</strong>
-        <output>{dollars.format(ceiling)}</output>
+        <output>{wholeDollars.format(ceiling)}</output>
         <span>{details.join(' · ')}</span>
       </div>
       <input

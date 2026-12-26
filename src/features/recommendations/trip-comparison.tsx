@@ -1,7 +1,8 @@
+import { usePhotoFallback } from './use-photo-fallback';
 import dynamic from 'next/dynamic';
 import { useState, useRef } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { Zoom } from './daily-itinerary';
+import { Zoom } from './zoom';
 import {
   activityCount,
   activityLabel,
@@ -28,20 +29,15 @@ const estimate = (m: Recommendation) =>
     : m.costs.currency + ' ' + m.costs.total.toLocaleString('en-US') + ' est.';
 
 function Thumbnail({ match, className }: { match: Recommendation; className?: string }) {
-  const [failed, setFailed] = useState<string[]>([]);
+  const { available, reject } = usePhotoFallback();
   const hotel = match.accommodation;
   const rooms = hotel?.details?.room_options ?? hotel?.details?.official_site?.rooms ?? [];
   const src = [
     ...(hotel?.photos ?? []),
     ...rooms.map((room) => room.image ?? room.category_image),
-  ].find((url) => url && !failed.includes(url));
+  ].find(available);
   return src ? (
-    <img
-      className={className}
-      alt=""
-      src={src}
-      onError={() => setFailed((list) => [...list, src])}
-    />
+    <img className={className} alt="" src={src} onError={() => reject(src)} />
   ) : (
     <div className={'venue-icon ' + (className ?? '')}>
       <Icon name="bed" />
@@ -50,11 +46,13 @@ function Thumbnail({ match, className }: { match: Recommendation; className?: st
 }
 
 export function TripComparison({
+  single = false,
   matches,
   selected,
   onSelect,
   go,
 }: {
+  single?: boolean;
   matches: Recommendation[];
   selected: number;
   onSelect: (i: number) => void;
@@ -99,7 +97,7 @@ export function TripComparison({
             <p>Choose a numbered pin to zoom in and get directions.</p>
           </div>
           <a className="pill" href="#xcompare">
-            Compare scores ↓
+            {single ? 'Trip scores ↓' : 'Compare scores ↓'}
           </a>
         </div>
         <div id="xgeo" className="xpanel">
@@ -163,24 +161,26 @@ export function TripComparison({
         <div className="row">
           <div>
             <div className="eyebrow">RECOMMENDATION BREAKDOWN</div>
-            <h2>Compare {count}</h2>
+            <h2>{single ? 'Trip scores' : 'Compare ' + count}</h2>
           </div>
           <Zoom zoom={zoom} setZoom={setZoom} />
         </div>
-        <div className="xask">
-          <Icon name="sparkles" />
-          <b>Sort by</b>
-          <div className="xmode" id="xprefs">
-            {['', ...categories].map((key) => (
-              <button key={key} aria-pressed={key === sort} onClick={() => setSort(key)}>
-                {key || 'Trip rank'}
-              </button>
-            ))}
+        {!single && (
+          <div className="xask">
+            <Icon name="sparkles" />
+            <b>Sort by</b>
+            <div className="xmode" id="xprefs">
+              {['', ...categories].map((key) => (
+                <button key={key} aria-pressed={key === sort} onClick={() => setSort(key)}>
+                  {key || 'Trip rank'}
+                </button>
+              ))}
+            </div>
+            <a className="link" href="#xother">
+              Browse all {matches.length} ↓
+            </a>
           </div>
-          <a className="link" href="#xother">
-            Browse all {matches.length} ↓
-          </a>
-        </div>
+        )}
         <div className="xpanel">
           <div id="xanswer">
             <div className="flex">
@@ -241,52 +241,54 @@ export function TripComparison({
           </div>
         </div>
       </section>
-      <section id="xother">
-        <div className="row">
-          <div>
-            <div className="eyebrow">MORE TRIP IDEAS</div>
-            <h2>
-              {matches.length} recommended {matches.length === 1 ? 'trip' : 'trips'}
-            </h2>
-            <p>Explore each itinerary before choosing a stay.</p>
+      {!single && (
+        <section id="xother">
+          <div className="row">
+            <div>
+              <div className="eyebrow">MORE TRIP IDEAS</div>
+              <h2>
+                {matches.length} recommended {matches.length === 1 ? 'trip' : 'trips'}
+              </h2>
+              <p>Explore each itinerary before choosing a stay.</p>
+            </div>
+            <div className="xmode" id="xview">
+              <button aria-pressed={!list} onClick={() => setList(false)}>
+                <Icon name="grid" />
+                Grid
+              </button>
+              <button aria-pressed={list} onClick={() => setList(true)}>
+                <Icon name="list" />
+                List
+              </button>
+            </div>
           </div>
-          <div className="xmode" id="xview">
-            <button aria-pressed={!list} onClick={() => setList(false)}>
-              <Icon name="grid" />
-              Grid
-            </button>
-            <button aria-pressed={list} onClick={() => setList(true)}>
-              <Icon name="list" />
-              List
-            </button>
+          <div id="xgrid" className={list ? 'xlist' : ''}>
+            {order.map(({ m, i }) => (
+              <button
+                className="xcard"
+                key={m.id}
+                aria-current={selected === i}
+                onClick={() => open('stay', i)}
+              >
+                <Thumbnail match={m} />
+                <em>
+                  #{i + 1} · {score(m)} / 100
+                </em>
+                <article>
+                  <small className="eyebrow">
+                    {m.country} · {m.itinerary?.length} DAYS
+                  </small>
+                  <strong>{m.destination}</strong>
+                  <p>{m.accommodation?.name}</p>
+                  <div className="flex">
+                    {activityLabel(outings(m))} · {estimate(m)} ↗
+                  </div>
+                </article>
+              </button>
+            ))}
           </div>
-        </div>
-        <div id="xgrid" className={list ? 'xlist' : ''}>
-          {order.map(({ m, i }) => (
-            <button
-              className="xcard"
-              key={m.id}
-              aria-current={selected === i}
-              onClick={() => open('stay', i)}
-            >
-              <Thumbnail match={m} />
-              <em>
-                #{i + 1} · {score(m)} / 100
-              </em>
-              <article>
-                <small className="eyebrow">
-                  {m.country} · {m.itinerary?.length} DAYS
-                </small>
-                <strong>{m.destination}</strong>
-                <p>{m.accommodation?.name}</p>
-                <div className="flex">
-                  {activityLabel(outings(m))} · {estimate(m)} ↗
-                </div>
-              </article>
-            </button>
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
       <dialog ref={dialog} aria-label="Itinerary preview">
         <div className="row">
           <h2>{candidate.accommodation?.name}</h2>

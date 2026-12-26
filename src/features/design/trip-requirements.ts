@@ -10,7 +10,7 @@ type TripBasics = {
   selections?: { ACCOMMODATION?: { 'Stay type'?: unknown } };
 };
 
-function selected(value: unknown) {
+export function selected(value: unknown) {
   return (
     typeof value === 'string' &&
     !!value.trim() &&

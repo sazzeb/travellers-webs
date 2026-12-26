@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { DesignLayer } from './design-layer';
-import { findBrief, searchBlockReason, selectedGroups, singleCountry } from './trip-brief';
+import { findBrief, locationStep, searchBlockReason, selectedGroups } from './trip-brief';
 import { destinationActions } from './destination-selection';
 import { DestinationPicker } from './destination-picker';
+import { DestinationSearch } from './destination-search';
 import { submitTrip } from './trip-search-request';
 import { stageGuestSearch } from './guest-search';
 import { saveSearch } from '../recommendations/search-result';
@@ -28,23 +29,29 @@ function useCanvasScale(width: number, inset = 0) {
 
 export function PrototypeDialog({
   layer,
+  originForm,
+  dark,
   variables,
   onAction,
   onClose,
   suppressTimers,
 }: {
   layer: Layer;
+  originForm?: Layer;
+  dark?: boolean;
   variables: DesignVariables;
   onAction: (actions: DesignAction[]) => void;
   onClose: () => void;
   suppressTimers?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const goingTo = layer.name.endsWith(' · Going to');
   const scale = useCanvasScale(layer.style.width, 32);
   useEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement as HTMLElement | null;
     element?.showModal();
+    if (goingTo) element?.querySelector('input')?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -52,12 +59,13 @@ export function PrototypeDialog({
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, []);
+  }, [goingTo]);
   return (
     <dialog
       ref={dialog}
-      className="design-dialog"
-      aria-label={layer.name}
+      className={goingTo ? 'design-dialog place-dialog' : 'design-dialog'}
+      data-dark={dark ?? layer.name.startsWith('Dark')}
+      aria-label={goingTo ? 'Going to' : layer.name}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -67,13 +75,13 @@ export function PrototypeDialog({
       }}
       style={
         {
-          width: layer.style.width * scale,
-          height: layer.style.height * scale,
+          width: goingTo ? layer.style.width : layer.style.width * scale,
+          height: goingTo ? 'fit-content' : layer.style.height * scale,
           '--design-overlay-background': layer.overlay?.background ?? 'transparent',
         } as CSSProperties
       }
     >
-      <div
+      {goingTo ? <DestinationSearch form={originForm} variables={variables} onAction={onAction} onClose={onClose} /> : <div
         className="design-canvas"
         style={{
           transform: `scale(${scale})`,
@@ -88,7 +96,7 @@ export function PrototypeDialog({
           suppressTimers={suppressTimers}
           root
         />
-      </div>
+      </div>}
     </dialog>
   );
 }
@@ -140,9 +148,13 @@ export function DesignPrototype({
       </div>
     );
   const screen = prototype.screen;
-  const brief = screen.children?.some(child => child.name === 'Origin & destination · Form')
-    ? findBrief(screen) : undefined;
-  const country = brief && singleCountry(selectedGroups(brief, prototype.variables));
+  const brief = findBrief(screen);
+  const locations = brief && locationStep(selectedGroups(brief, prototype.variables), prototype.variables);
+  const country = locations?.picker;
+  function advance(actions: DesignAction[]) {
+    if (country) setDestinationStep(actions);
+    else if (locations) setNotice(locations.issue);
+  }
   const search = async () => {
     if (travelerName === null && !scope) {
       try {
@@ -227,7 +239,7 @@ export function DesignPrototype({
             variables={prototype.variables}
             onAction={prototype.execute}
             onSearch={search}
-            onContinue={country ? setDestinationStep : undefined}
+            onContinue={locations?.issue ? advance : undefined}
             searchBlocked={searching ? 'Searching for trips…' : searchBlockReason(screen, prototype.variables)}
             suppressTimers={prototype.reviewMode}
             root
@@ -250,6 +262,7 @@ export function DesignPrototype({
       {prototype.overlays.map((layer, index) => (
         <PrototypeDialog
           key={`${index}-${layer.id}`}
+          originForm={screen.children?.find(child => child.name === 'Origin & destination · Form')}
           layer={layer}
           variables={prototype.variables}
           onAction={prototype.execute}

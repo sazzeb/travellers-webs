@@ -81,7 +81,7 @@ it('shows the stay gallery, price, and shortlist without changing the trip', asy
             photos: ['/first.jpg', '/second.jpg'],
             amenities: ['wifi', 'pool', 'gym', 'room_service'],
             total: 720,
-            basis: 'allowance',
+            basis: 'published guide estimate',
           },
         ],
       }),
@@ -91,6 +91,7 @@ it('shows the stay gallery, price, and shortlist without changing the trip', asy
     <NearbyStays
       match={{
         ...original.recommendations[1],
+        lodging_price_basis: 'published guide estimate',
         costs: { currency: 'USD', lodging: 800 },
         itinerary: [
           { day: 1, date: '2027-05-14' },
@@ -106,7 +107,7 @@ it('shows the stay gallery, price, and shortlist without changing the trip', asy
   fireEvent.click(await screen.findByText('View details'));
   expect(screen.getByText('May 14, 2027')).toBeVisible();
   expect(screen.getByText('May 17, 2027')).toBeVisible();
-  expect(screen.getByText('$80 less than Two for the same dates.')).toBeVisible();
+  expect(screen.getByText('Guide estimates: $80 less than Two for the same dates.')).toBeVisible();
   expect(screen.getByText('$120 × 3 nights × 2 rooms')).toBeVisible();
   expect(screen.getByText('Fees unconfirmed')).toBeVisible();
   expect(screen.getByText('room service')).toBeVisible();
@@ -125,6 +126,61 @@ it('shows the stay gallery, price, and shortlist without changing the trip', asy
     'true',
   );
   expect(replace).not.toHaveBeenCalled();
+});
+
+it('never presents or compares a shared allowance as a nearby hotel rate', async () => {
+  const base = { city: 'Paris', photos: [], amenities: [], miles: 1, basis: 'allowance' };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      Response.json({
+        nights: 2,
+        rooms: 1,
+        travelers: 2,
+        start: '2027-05-14',
+        end: '2027-05-16',
+        stays: [
+          { ...base, id: 'a', name: 'A', total: 206.46 },
+          { ...base, id: 'b', name: 'B', total: null, published_price: '€350-820' },
+          {
+            ...base,
+            id: 'c',
+            name: 'C',
+            total: null,
+            published_room: {
+              name: 'Suite',
+              rate: { amount: 270, currency: 'EUR', per_night: true, from_price: false },
+            },
+          },
+        ],
+      }),
+    ),
+  );
+  render(
+    <NearbyStays
+      match={{
+        ...stay('Ritz'),
+        lodging_price_basis: 'allowance',
+        costs: { currency: 'USD', lodging: 206.46 },
+        itinerary: [
+          { day: 1, date: '2027-05-14' },
+          { day: 3, date: '2027-05-16' },
+        ],
+      }}
+      matches={original.recommendations}
+      options={{ result: original, replace: vi.fn() }}
+    />,
+  );
+  fireEvent.click(screen.getByText('Nearby accommodations', { selector: 'button' }));
+  fireEvent.click(screen.getByText('Search'));
+  expect(await screen.findByText('Check rates')).toBeVisible();
+  expect(screen.getByText('€350-820')).toBeVisible();
+  expect(screen.getByText('€270 / night')).toBeVisible();
+  expect(screen.getByText('Lowest price')).toBeDisabled();
+  expect(document.body).not.toHaveTextContent(/103\.23|206\.46/);
+  fireEvent.click(screen.getByRole('button', { name: 'View details for A' }));
+  expect(screen.getByText('Check rates')).toBeVisible();
+  expect(document.body).not.toHaveTextContent(/103\.23|206\.46|same total|same estimated total/i);
 });
 
 it('disables the decision when a supplier quote expires with stay details open', async () => {

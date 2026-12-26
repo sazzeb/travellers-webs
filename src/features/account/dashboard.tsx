@@ -9,12 +9,14 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { Icon } from '@/components/ui/icon';
 import type { Traveler } from '@/features/auth/platform-session';
 import { accountPath, sections, sectionDescriptions } from './sections';
-import { readTrips, type SavedTrip } from './saved-trips';
+import { usePlanner } from './use-planner';
+import { useBookingSync } from '../booking/payment-panel';
+import type { SavedTrip } from './saved-trips';
 import { SectionPanel } from './section-panel';
 import { AccountFooter } from './account-footer';
 import './dashboard.scss';
 
-import { empty, inspiration, money, type Planner, type Section, type Edit } from './planner';
+import { inspiration, plannerAmount, type Planner, type Section, type Edit } from './planner';
 
 function Sidebar({ section, data, edit }: { section: Section; data: Planner; edit: Edit }) {
   const [open, setOpen] = useState(false);
@@ -31,7 +33,7 @@ function Sidebar({ section, data, edit }: { section: Section; data: Planner; edi
   const links = (
     <>
       <nav aria-label="Workspace" id="account-links">
-        {sections.slice(0, -1).map(([id, label, icon]) => (
+        {sections.map(([id, label, icon]) => (
           <div key={id} className={id === 'profile' ? 'settings-start' : undefined}>
             {id === 'profile' && <h2>Account settings</h2>}
             <Link
@@ -39,9 +41,7 @@ function Sidebar({ section, data, edit }: { section: Section; data: Planner; edi
               title={label}
               aria-label={label}
               onClick={() => drawer.current?.close()}
-              aria-current={
-                id === section || (id === 'trips' && section === 'journal') ? 'page' : undefined
-              }
+              aria-current={id === section ? 'page' : undefined}
             >
               <Icon name={icon} size={19} />
               <span>{label}</span>
@@ -124,15 +124,13 @@ function Card({
     <section className="tw-card">
       <div className="tw-between">
         <h2>{title}</h2>
-        <Link href={href} className={action === 'Check in' ? 'tw-check-in' : undefined}>
+        <Link href={href}>
           {action}
-          {action !== 'Check in' && (
-            <Icon
-              name="arrow"
-              size={18}
-              style={{ transform: action === 'Manage' ? 'rotate(-45deg)' : undefined }}
-            />
-          )}
+          <Icon
+            name="arrow"
+            size={18}
+            style={{ transform: action === 'Manage' ? 'rotate(-45deg)' : undefined }}
+          />
         </Link>
       </div>
       {children}
@@ -149,7 +147,7 @@ function Wallet({
   edit: Edit;
   expanded?: boolean;
 }) {
-  const amount = (value: number) => (data.hidden ? '••••' : money(value));
+  const amount = plannerAmount(data.hidden);
   return (
     <section className="tw-wallet">
       <svg className="tw-waves" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
@@ -167,7 +165,7 @@ function Wallet({
       <div className="tw-between">
         <strong>
           <Icon name="wallet" />
-          Trip wallet
+          Trip budget
         </strong>
         <button
           className="tw-pill"
@@ -178,7 +176,7 @@ function Wallet({
         </button>
       </div>
       <div>
-        Available to spend<h2>{amount(data.budget - data.spent)}</h2>
+        Remaining budget<h2>{amount(data.budget - data.spent)}</h2>
         <div className="tw-meter">
           <span
             style={{
@@ -195,9 +193,9 @@ function Wallet({
         </div>
       </div>
       <div className="tw-row">
-        <Link className="tw-btn" href="/account/wallet#budget">
+        <Link className="tw-btn" href={expanded ? '#budget' : '/account/wallet#funds'}>
           <Icon name="plus" size={17} />
-          Add funds
+          {expanded ? 'Edit budget' : 'Add funds'}
         </Link>
         <Link className="tw-pill" href={expanded ? '/account' : '/account/wallet'}>
           {expanded ? 'Overview' : 'Open wallet'} <Icon name="arrow" size={18} />
@@ -332,9 +330,6 @@ function Overview({ data, edit, trip, today }: OverviewProps) {
           ))}
           {!day?.stops.length && <p>No stops scheduled for this day.</p>}
         </Card>
-        <Card title="Trip journal" action="Check in" href="/account/journal">
-          <p>{data.notes[0] ?? `Record a favorite moment from ${chosen.destination}.`}</p>
-        </Card>
       </div>
       <div className="tw-stack">
         <Wallet data={data} edit={edit} />
@@ -378,7 +373,7 @@ function Overview({ data, edit, trip, today }: OverviewProps) {
                   <strong>{data.bills[0].name}</strong>
                   <small>{data.bills[0].date}</small>
                 </div>
-                <strong>{data.hidden ? '••••' : money(data.bills[0].amount)}</strong>
+                <strong>{plannerAmount(data.hidden)(data.bills[0].amount)}</strong>
               </div>
             ) : (
               <p>All caught up</p>
@@ -397,55 +392,17 @@ export function Dashboard({
   account: Traveler & { scope?: string };
   section: Section;
 }) {
-  const key = 'travelwise:planner:' + account.id;
   const router = useRouter();
+  useBookingSync(account.id);
   useEffect(() => {
     // Keep the newly claimed tab draft in the same document until the builder reads it.
     if (section === 'overview' && account.scope && claimGuestSearch(account.scope))
       router.replace('/account/trips?tab=search');
   }, [section, account.scope, router]);
-  const [data, setData] = useState(empty);
-  const [trips, setTrips] = useState<SavedTrip[]>([]);
-  const [today, setToday] = useState('');
-  const [message, setMessage] = useState('');
-  useEffect(() => {
-    function load() {
-      const now = new Date();
-      setToday(
-        [
-          now.getFullYear(),
-          String(now.getMonth() + 1).padStart(2, '0'),
-          String(now.getDate()).padStart(2, '0'),
-        ].join('-'),
-      );
-      try {
-        setTrips(readTrips(account.id));
-        setData({ ...empty, ...JSON.parse(localStorage.getItem(key) || '{}') });
-      } catch {
-        setMessage('Could not load all of your saved data on this device.');
-      }
-    }
-    const timer = window.setTimeout(load, 0);
-    window.addEventListener('storage', load);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('storage', load);
-    };
-  }, [account.id, key, section]);
-  function edit(patch: Partial<Planner>) {
-    const next = { ...data, ...patch };
-    setData(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      setMessage('');
-    } catch {
-      setMessage('Storage unavailable. Changes will not persist.');
-    }
-  }
-  const trip =
-    trips.find((t) => t.id === data.featured) ??
-    trips.find((t) => t.days.some((d) => d.date === today)) ??
-    trips[0];
+  const { data, trips, currentTrips, pastTrips, trip, now, today, message, edit } = usePlanner(
+    account.id,
+    section,
+  );
   const overview = section === 'overview';
   return (
     <>
@@ -480,13 +437,23 @@ export function Dashboard({
             </div>
           )}
           {message && <p role="alert">{message}</p>}
-          {today &&
+          {now &&
             (overview ? (
               <Overview data={data} edit={edit} trip={trip} today={today} />
             ) : (
               <SectionPanel
-                {...{ section, account, data, edit, trip, trips, today }}
-                refresh={() => setTrips(readTrips(account.id))}
+                {...{
+                  section,
+                  account,
+                  data,
+                  edit,
+                  trip,
+                  trips,
+                  currentTrips,
+                  pastTrips,
+                  now,
+                  today,
+                }}
               >
                 {section === 'trips' && <TripHero {...{ data, trip, today }} expanded />}
                 {section === 'wallet' && <Wallet data={data} edit={edit} expanded />}

@@ -10,6 +10,7 @@ import { TripBrief } from './trip-brief';
 import { partyFieldDisabled } from './travel-party';
 import { OriginPicker } from './origin-picker';
 import { VisitorPostcardText } from './visitor-postcard';
+import { searchedPlaces } from './destination-selection';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 
 interface LayerProps {
@@ -75,22 +76,18 @@ export const DesignLayer = memo(function DesignLayer({
     return <OriginPicker style={style} variables={variables} onAction={onAction} />;
   }
 
-  // These two prototype controls were a literal "Search anywhere" choice
-  // and a non-editable label. Keep the presets and use the same brief bindings.
-  const anywhere = layer.name === 'Search anywhere' && click?.actions.some(a => a.variable === '61:15');
-  if (anywhere || layer.name === 'Field · Region, city or neighborhood') {
-    const label = anywhere ? 'Search anywhere' : 'Region, city or neighborhood';
-    const valueKey = anywhere ? '61:10' : '61:281';
-    const visibleKey = anywhere ? '61:11' : '61:282';
-    const active = variables[visibleKey] && (!anywhere || variables['61:15']);
+  if (layer.name === 'Field · Region, city or neighborhood') {
+    const label = 'Region, city or neighborhood';
+    const valueKey = '61:281';
+    const visibleKey = '61:282';
+    const active = variables[visibleKey];
     const update = (value: string) => {
-      const presetKeys = anywhere ? ['61:12', '61:13', '61:14'] : ['61:283', '61:284', '61:285', '61:286', '61:287'];
+      const presetKeys = ['61:283', '61:284', '61:285', '61:286', '61:287'];
       const selected = !!value.trim();
       const changes = {
         ...Object.fromEntries(presetKeys.map(key => [key, false])),
-        [valueKey]: selected ? value : anywhere ? 'Search a city, region or country' : 'Choose region, city or neighborhood',
+        [valueKey]: selected ? value : 'Choose region, city or neighborhood',
         [visibleKey]: selected,
-        ...(anywhere ? { '61:15': selected, '7:205': value } : {}),
       };
       onAction(Object.entries(changes).map(([variable, value]) => ({ kind: 'SET_VARIABLE', variable, value })));
     };
@@ -128,6 +125,8 @@ export const DesignLayer = memo(function DesignLayer({
     );
   }
   const partyControls = layer.name === 'Scrollable Travel party controls';
+  const placesSelected = layer.name === 'Scrollable Origin & destination controls' &&
+    searchedPlaces(variables).length > 0;
   const filterControls = /^Scrollable .+ controls$/.test(layer.name) &&
     !['Scrollable Origin & destination controls', 'Scrollable Dates & duration controls'].includes(layer.name);
   const selection = filterOption ? layer.children?.find(child => child.name.startsWith('Selected · '))?.bindings?.find(binding => binding.field === 'VISIBLE') : undefined;
@@ -173,6 +172,8 @@ export const DesignLayer = memo(function DesignLayer({
           <span className="design-dynamic-text">{text}</span>
         ))}
       {layer.children?.map((child, index, siblings) => {
+        if (placesSelected && !/^(Leaving from|Going to|Departure airports & region)/.test(child.name))
+          return null;
         if (layer.name === 'Budget & currency · Form') {
           if (child.name === 'Scrollable Budget & currency controls') {
             return <TripBudget key={child.key} variables={variables} onAction={onAction} />;
@@ -216,7 +217,10 @@ export const DesignLayer = memo(function DesignLayer({
             disabled={fieldDisabled}
             filterOption={filterControls && child.name.startsWith('Option · ')}
             variables={variables}
-            onAction={onContinue && layer.name === 'Origin & destination · Form' && child.name === 'Continue'
+            onAction={onContinue && (
+              (layer.name.endsWith(' · Form') && child.name === 'Continue') ||
+              (layer.name === 'Scrollable filter steps' && child.name !== 'Origin & destination')
+            )
               ? onContinue : onAction}
             onContinue={onContinue}
             onSearch={onSearch}

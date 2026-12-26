@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import { locate } from './visitor-conditions';
 import type { DesignAction, DesignVariables } from './types';
 
@@ -8,7 +8,7 @@ function saveOrigin(value: string, onAction: (actions: DesignAction[]) => void) 
   const values = {
     '61:5': value,
     '7:206': value,
-    '61:6': true,
+    '61:6': !!value,
     '61:7': value === 'Missouri City, Texas',
     '61:8': false,
     '61:9': false,
@@ -33,24 +33,25 @@ export function OriginPicker({
   const [draft, setDraft] = useState('');
   const [status, setStatus] = useState('');
   const version = useRef(0);
+  const invalidate = () => ++version.current;
   const input = useRef<HTMLInputElement>(null);
   const initialized = !!variables.originInitialized;
+  const applyDefault = useEffectEvent((value: string) => saveOrigin(value, onAction));
   useEffect(() => {
-    const token = ++version.current;
+    const token = invalidate();
     if (!initialized) {
       locate()
         .then(({ city, region }) => {
-          if (version.current === token)
-            saveOrigin([city, region].filter(Boolean).join(', '), onAction);
+          if (version.current === token) applyDefault([city, region].filter(Boolean).join(', '));
         })
         .catch(() => {});
     }
     return () => {
-      version.current++;
+      invalidate();
     };
-  }, [initialized, onAction]);
+  }, [initialized]);
   async function useCurrent() {
-    const token = ++version.current;
+    const token = invalidate();
     setEditing(false);
     setStatus('Finding your location…');
     try {
@@ -70,7 +71,6 @@ export function OriginPicker({
     setStatus('');
   }
   function save() {
-    if (!draft.trim()) return;
     saveOrigin(draft.trim(), onAction);
     close();
   }
@@ -80,7 +80,7 @@ export function OriginPicker({
       style={{ ...style, position: 'absolute', overflow: 'visible', zIndex: open ? 5 : 1 }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) {
-          if (editing && draft.trim()) save();
+          if (editing) save();
           else close();
         }
       }}
@@ -93,10 +93,14 @@ export function OriginPicker({
         aria-label="Leaving from"
         placeholder="Travel from city/state"
         value={editing ? draft : variables['61:6'] ? String(variables['61:5']) : ''}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          // A pending default must not change the selection while typing or pasting.
+          invalidate();
+          setOpen(true);
+        }}
         onClick={() => setOpen(true)}
         onChange={(e) => {
-          version.current++;
+          invalidate();
           setEditing(true);
           setOpen(true);
           setStatus('');
@@ -117,7 +121,7 @@ export function OriginPicker({
           <button
             type="button"
             onClick={() => {
-              version.current++;
+              invalidate();
               setEditing(true);
               setDraft('');
               setStatus('');

@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Dashboard } from './dashboard';
-import { readTrips, savedPrefix, savedTrip } from './saved-trips';
+import { readTrips, savedPrefix, savedTrip, setTripSaved } from './saved-trips';
+import { singleStay } from './trip-archive';
 import { filterKey } from '../design/guest-search';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -17,6 +18,7 @@ const account = { id: 'traveler-one', name: 'Jordan Lee', email: 'jordan@example
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   localStorage.clear();
   sessionStorage.clear();
   router.replace.mockClear();
@@ -76,6 +78,11 @@ it('uses the signed-in identity and never presents the sample as a booking or a 
     within(screen.getByRole('banner')).getByRole('link', { name: 'Search Trip' }),
   ).toHaveAttribute('href', '/account/trips?tab=search');
   expect(screen.getByText('Sample itinerary')).toBeVisible();
+  expect(screen.queryByText(/journal/i)).toBeNull();
+  expect(screen.getByRole('link', { name: 'Help & support' })).toHaveAttribute(
+    'href',
+    '/account/help',
+  );
   expect(screen.getByText('$0.00 budget')).toBeVisible();
   const profile = screen.getByRole('button', { name: 'Account for Jordan Lee' });
   fireEvent.click(profile);
@@ -125,7 +132,7 @@ it('renders only the current traveler’s saved trip, without retaining booking 
     longitude: -9,
     accommodation: { name: 'My stay', booking_url: 'https://example.org/private' },
     itinerary: [
-      { day: 1, date: '2027-01-01', stops: [{ label: 'Alfama', start: '09:00', end: '10:00' }] },
+      { day: 1, date: '2099-01-01', stops: [{ label: 'Alfama', start: '09:00', end: '10:00' }] },
     ],
   });
   expect(JSON.stringify(trip)).not.toContain('private');
@@ -136,6 +143,88 @@ it('renders only the current traveler’s saved trip, without retaining booking 
   const hero = within(screen.getByRole('region', { name: 'Featured trip' }));
   expect(hero.getByRole('heading', { name: 'Lisbon' })).toBeVisible();
   expect(screen.queryByText('Barcelona')).not.toBeInTheDocument();
+});
+
+it('shows the saved photo gallery and refreshes active events without reloading', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2027-01-01T18:28:59-06:00'));
+  const stay = {
+    id: 'houston',
+    destination: 'Houston',
+    country: 'US',
+    latitude: 29.76,
+    longitude: -95.37,
+    accommodation: { name: 'Hotel ZaZa', photos: ['/images/stay.jpg', '/images/cabin.jpg'] },
+    itinerary: [
+      {
+        day: 1,
+        date: '2027-01-01',
+        stops: [],
+        arrival_suggestion: {
+          place: { name: 'Heights Theatre' },
+          start: '17:48',
+          end: '18:28',
+        },
+      },
+      { day: 2, date: '2027-01-02', stops: [{ label: 'Museum', start: '10:00', end: '11:00' }] },
+    ],
+    costs: { currency: 'USD' },
+    fit: {
+      missing_stay_fields: [],
+      matched_interests: [],
+      unmatched_interests: [],
+      scheduled_stops: 1,
+      lodging_quote_matched: false,
+    },
+  };
+  setTripSaved(account.id, savedTrip(stay), true, singleStay(stay, undefined, true));
+  render(<Dashboard account={account} section="trips" />);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(screen.getByText('All 2 photos')).toBeVisible();
+  expect(screen.getByText('Day 1 · Fri, Jan 1')).toBeVisible();
+  expect(screen.getByText('Heights Theatre')).toBeVisible();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(screen.queryByText('Heights Theatre')).toBeNull();
+  expect(screen.queryByText('Museum')).toBeNull();
+  vi.setSystemTime(new Date('2027-01-02T00:00:59-06:00'));
+  fireEvent(document, new Event('visibilitychange'));
+  expect(screen.queryByText('Museum')).toBeNull();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(screen.getByText('Day 2 · Sat, Jan 2')).toBeVisible();
+  expect(screen.getByText('Museum')).toBeVisible();
+  expect(screen.getByText('ACTIVITY · 60 min')).toBeVisible();
+  expect(screen.getByText('10:00')).toBeVisible();
+  expect(screen.getByText('Until 11:00')).toBeVisible();
+  const venue = screen.getByRole('button', { name: 'Venue and booking details' });
+  venue.scrollIntoView = vi.fn();
+  fireEvent.click(screen.getByRole('button', { name: 'View details' }));
+  expect(venue).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Travel & schedule' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit time' }));
+  const editor = within(screen.getByRole('dialog', { name: 'Edit stop' }));
+  fireEvent.change(editor.getByLabelText('Start'), { target: { value: '10:15' } });
+  fireEvent.click(editor.getByRole('button', { name: 'Save stop' }));
+  expect(screen.getByText('ACTIVITY · 45 min')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Reset plan' }));
+  expect(screen.getByText('ACTIVITY · 60 min')).toBeVisible();
+  vi.setSystemTime(new Date('2027-01-03T00:00:59-06:00'));
+  fireEvent(document, new Event('visibilitychange'));
+  expect(screen.getByText('Day 2 · Sat, Jan 2')).toBeVisible();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(screen.queryByText('Day 2 · Sat, Jan 2')).toBeNull();
+  expect(screen.getByRole('link', { name: 'Past trips' })).toHaveAttribute(
+    'href',
+    '/account/trips?tab=past',
+  );
+  expect(readTrips(account.id)).toHaveLength(1);
 });
 
 it('tracks wallet entries independently for each account', async () => {

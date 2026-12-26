@@ -45,7 +45,10 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       const name = await form.getAttribute('data-design-name');
       await form.locator('[data-design-name="Continue"]').click();
       if (scenario === 'domestic' && name === 'Origin & destination · Form') {
-        await page.getByRole('button', { name: /Any region/ }).click();
+        const picker = page.getByRole('dialog');
+        await picker.getByText('Texas', { exact: true }).click();
+        await picker.getByText('Austin', { exact: true }).click();
+        await picker.getByRole('button', { name: /Continue/ }).click();
       }
       // Dates and budget transition to native account steps, not another design form.
       await expect(panel.getByLabel('Jump to a filter')).toHaveValue(
@@ -284,8 +287,12 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
       await expect(jumps.getByRole('button').last()).toHaveText(
         stays.length === 1 ? '1 destination' : stays.length + ' destinations',
       );
-      await expect(page.locator('.site-header')).toBeVisible();
-      await expect(page.locator('.site-footer')).toBeVisible();
+      await expect(
+        page.locator('header').getByRole('link', { name: 'TravelWise home' }),
+      ).toBeVisible();
+      await expect(
+        page.locator('footer').getByRole('navigation', { name: 'Footer' }),
+      ).toBeVisible();
       await expect(explorer.locator('#tabs')).toHaveText(
         'OverviewAmenitiesRoomsPoliciesLocationReviewsExtras',
       );

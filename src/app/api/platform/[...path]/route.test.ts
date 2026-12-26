@@ -47,6 +47,20 @@ it('only forwards the guest country code, without session credentials', async ()
   expect(upstream).toHaveBeenCalledTimes(1);
 });
 
+it('forwards only a valid place prefix and offset without credentials', async () => {
+  const upstream = vi.fn().mockResolvedValue(Response.json({ places: [], more: false }));
+  vi.stubGlobal('fetch', upstream);
+  const path = ['api', 'v1', 'destinations', 'suggestions'];
+  const url = origin + '/api/platform/' + path.join('/');
+  const context = { params: Promise.resolve({ path }) };
+  expect((await GET(new Request(url + '?q=H'), context)).status).toBe(400);
+  expect((await GET(new Request(url + '?q=Hou&offset=20&extra=private'), context)).status).toBe(200);
+  expect(upstream).toHaveBeenCalledTimes(1);
+  const [target, init] = upstream.mock.calls[0];
+  expect(target.search).toBe('?q=Hou&offset=20');
+  expect(init.headers.has('Authorization')).toBe(false);
+});
+
 it('does not forward incomplete trip searches even if the form is bypassed', async () => {
   const upstream = vi.fn();
   vi.stubGlobal('fetch', upstream);

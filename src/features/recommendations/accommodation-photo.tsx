@@ -1,10 +1,11 @@
 'use client';
 
+import { usePhotoFallback } from './use-photo-fallback';
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 
 export function AccommodationPhoto({ name, photos }: { name?: string; photos?: string[] }) {
-  const [failed, setFailed] = useState<string[]>([]);
+  const { available, reject } = usePhotoFallback();
   const [active, setActive] = useState<string>();
   const [slide, setSlide] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -16,12 +17,12 @@ export function AccommodationPhoto({ name, photos }: { name?: string; photos?: s
         return /^http:\/\//i.test(url) ? [url.slice(5)] : [];
       }),
     ),
-  ].filter((url) => !failed.includes(url));
+  ].filter(available);
   const current = Math.max(0, sources.indexOf(active ?? ''));
   const preview = Math.min(sources.length, 5);
   function failedPhoto(url: string) {
     if (sources.length === 1 && dialog.current?.open) dialog.current.close();
-    setFailed((previous) => [...previous, url]);
+    reject(url);
   }
   function open(url: string) {
     setActive(url);

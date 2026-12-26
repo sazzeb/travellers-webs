@@ -1,0 +1,103 @@
+.design-dialog.place-dialog {
+  --accent: #6031b7;
+  --tint: #f2ecfc;
+  --line: #ded9e2;
+  --muted: #695f70;
+  background: white;
+  color: #241d29;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 16px 64px #19063226;
+  overscroll-behavior: contain;
+  &::backdrop { background: #1c112738; }
+  &[data-dark='true'] {
+    --accent: #d4baff;
+    --tint: #3c2d50;
+    --line: #53475d;
+    --muted: #c9bfd2;
+    background: #231c2a;
+    color: white;
+  }
+}
+
+.destination-search {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 24px);
+  font: 600 14px/1.45 var(--font-manrope), sans-serif;
+  > * { min-width: 0; }
+  header, footer, .place-query, .place-results > button {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  h2 { font-size: 26px; font-weight: 800; letter-spacing: -.04em; }
+  p, small, a { color: var(--muted); font-size: 13px; }
+  button {
+    cursor: pointer;
+    color: inherit;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-weight: 700;
+    &:enabled:hover { background: var(--tint); color: var(--accent); }
+    &:disabled { cursor: default; }
+  }
+  header button, .place-query button {
+    font-size: 20px;
+    line-height: 1;
+    background: var(--tint);
+  }
+  .place-query {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 4px;
+    &:focus-within { outline: 2px solid var(--accent); }
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 8px;
+      font-size: 16px;
+      color: inherit;
+      background: transparent;
+      outline: none;
+    }
+  }
+  .place-results, .place-tags {
+    max-height: min(245px, 32dvh);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .place-results {
+    > button { text-align: left; width: 100%; }
+    strong, p button { color: var(--accent); white-space: nowrap; }
+    small { display: block; font-weight: 500; }
+  }
+  .place-tags, fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    button { border: 1px solid var(--line); border-radius: 20px; }
+  }
+  .place-tags button {
+    background: var(--tint);
+    color: var(--accent);
+    overflow-wrap: anywhere;
+    span { padding-left: 5px; }
+  }
+  fieldset:disabled { opacity: .45; }
+  legend { font-weight: 800; margin-bottom: 10px; }
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    a { margin-right: auto; font-size: 11px; text-decoration: underline; }
+    button:last-child { background: #6031b7; color: white; border-radius: 24px; padding-inline: 22px; }
+  }
+}
+
+[data-design-name='Going to · Input'] .design-dynamic-text {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}

@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DestinationPicker } from './destination-picker';
 import { resolveActions } from './expressions';
 import { destinationActions, selectedCities } from './destination-selection';
-import { findBrief, selectedGroups, singleCountry, TripBrief } from './trip-brief';
+import { findBrief, locationStep, selectedGroups, singleCountry, TripBrief } from './trip-brief';
 import { searchRequest } from './trip-search-request';
 import type { DesignLayer, DesignVariables } from './types';
 
@@ -41,6 +41,18 @@ function selections(...countries: string[]) {
     vars,
   ).variables;
 }
+
+it('requires an origin and either typed details, multiple countries or a matching city', () => {
+  const check = (vars: DesignVariables) => locationStep(selectedGroups(brief, vars), vars);
+  expect(check({ ...selections('FR', 'IT'), '61:6': false }).issue).toContain('Leaving from');
+  expect(check({ ...selections(), '61:1031': true }).issue).toContain('Going to');
+  expect(check({ ...selections(), '61:11': true, '61:10': '  ' }).issue).toContain('Going to');
+  expect(check({ ...selections(), '61:11': true, '61:10': 'Texas' }).issue).toBe('');
+  expect(check(selections('FR', 'IT')).issue).toBe('');
+  expect(check(selections('IT')).picker?.code).toBe('IT');
+  expect(check({ ...selections('FR'), destinationCities: '[]' }).picker?.code).toBe('FR');
+  expect(check(selections('FR')).issue).toBe('');
+});
 
 it('only submits the region and city for the one selected country', () => {
   const vars = selections('FR');
@@ -133,12 +145,14 @@ it('allows going back and choosing a different region without keeping a stale ci
     { name: 'Île-de-France', cities: [{ name: 'Paris', listed: true }] },
     { name: 'Brittany', cities: [] },
   ]);
+  expect(screen.getByText(/Continue/)).toBeDisabled();
   fireEvent.click(await screen.findByText('Île-de-France'));
   fireEvent.click(screen.getByText('Paris'));
   fireEvent.click(screen.getByText(/Back/));
   fireEvent.click(screen.getByText('Brittany'));
   fireEvent.click(screen.getByText(/Continue/));
-  expect(confirm).toHaveBeenCalledWith('Brittany', [], undefined);
+  expect(screen.getByText(/Continue/)).toBeDisabled();
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 it('offers cities directly when the country has no administrative divisions', async () => {
@@ -187,7 +201,7 @@ it('toggles cities independently across searches and submits every selected name
   expect(selectedCities(resolveActions(update.mock.calls[1][0], vars).variables)).toEqual([]);
 });
 
-it('clears all cities with Any city without dropping the state', async () => {
+it('requires a new city after clearing all selected cities', async () => {
   const confirm = openPicker([
     {
       name: 'Brittany',
@@ -200,9 +214,10 @@ it('clears all cities with Any city without dropping the state', async () => {
   fireEvent.click(await screen.findByText('Brittany'));
   fireEvent.click(screen.getByText('Rennes'));
   fireEvent.click(screen.getByText('Brest'));
-  fireEvent.click(screen.getByText('Any city'));
+  fireEvent.click(screen.getByText('Clear cities'));
   fireEvent.click(screen.getByText(/Continue/));
-  expect(confirm).toHaveBeenCalledWith('Brittany', [], undefined);
+  expect(screen.getByText(/Continue/)).toBeDisabled();
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 it('does not substitute a generic or neighboring flag when a symbol is unavailable', async () => {

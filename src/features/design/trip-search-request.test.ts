@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, it, vi } from 'vitest';
 import { searchBlockReason } from './trip-brief';
+import { placeActions } from './destination-selection';
+import { resolveActions } from './expressions';
 import { claimGuestSearch, filterKey, stageGuestSearch } from './guest-search';
 import { searchRequest, submitTrip } from './trip-search-request';
 import type { DesignLayer, DesignVariables } from './types';
@@ -12,6 +14,9 @@ const screen: DesignLayer = JSON.parse(
 const vars: DesignVariables = {
   ...JSON.parse(readFileSync('public/design/runtime.json', 'utf8')).variables,
   '61:156': true, // France
+  destinationCountry: 'FR',
+  destinationRegion: 'Île-de-France',
+  destinationCities: JSON.stringify([{ name: 'Paris' }]),
   '61:289': true,
   departureISO: '2027-06-12',
   '61:293': true,
@@ -22,6 +27,27 @@ const vars: DesignVariables = {
   '61:511': true,
   '61:512': true, // Local and farmers markets
 };
+
+it('keeps searched cities and states paired with their countries through sign-in', () => {
+  const places = [
+    { code: 'US', region: 'Texas', city: 'Houston', label: 'Houston, TX (USA)' },
+    { code: 'CA', region: 'Ontario', city: '', label: 'Ontario (CAN)' },
+  ];
+  const selected = resolveActions(placeActions(places), vars).variables;
+  stageGuestSearch(screen, selected);
+  expect(claimGuestSearch('me')).toBe(true);
+  const draft = JSON.parse(sessionStorage.getItem(filterKey)!);
+  sessionStorage.clear();
+  const { builder } = searchRequest(screen, draft.variables, { countries: [], filters: {} });
+  expect(builder.countries).toEqual(['US', 'CA']);
+  expect(builder.destination_choices).toEqual([
+    { code: 'US', region: 'Texas', city: 'Houston' },
+    { code: 'CA', region: 'Ontario', city: '' },
+  ]);
+  expect(builder.city).toBeUndefined();
+  expect(builder.cities).toBeUndefined();
+  expect(builder.regions).toBeUndefined();
+});
 
 it('transfers a valid guest brief once and posts the same selections through the account builder', async () => {
   const guest = {
@@ -221,7 +247,9 @@ it('does not carry a previous search’s family, budget, cities or times into a 
       signal,
       { Activities: { 'Earliest start': ['09:35'] } },
     );
-    await submitTrip(screen, { ...vars, '61:5': 'Argyle, Texas' }, signal);
+    await submitTrip(screen, {
+      ...vars, '61:5': 'Argyle, Texas', '61:156': false, '61:11': true, '61:10': 'Lyon',
+    }, signal);
     expect(posts).toHaveLength(2);
     expect(posts[0]).toMatchObject({
       constraints: { child_ages: [3, 6] },
@@ -237,6 +265,7 @@ it('does not carry a previous search’s family, budget, cities or times into a 
     });
     expect(posts[1].builder).toMatchObject({
       departure_from: 'Argyle, Texas',
+      city: 'Lyon',
       party: 'Solo',
       children: 0,
     });

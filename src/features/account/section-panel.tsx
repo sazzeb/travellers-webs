@@ -1,28 +1,22 @@
 'use client';
 
+import { plannerKey } from './planner-storage';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useActionState, useState, type FormEvent, type ReactNode } from 'react';
+import { useActionState, useState, type FormEvent } from 'react';
 import { updateName } from '@/app/account/actions';
 import { PasskeyButton } from '@/features/auth/passkey-button';
 import { signOut, signOutEverywhere } from '@/app/auth/actions';
 import { Icon } from '@/components/ui/icon';
 import type { Traveler } from '@/features/auth/platform-session';
-import { savedPrefix, type SavedTrip } from './saved-trips';
-import { inspiration, money, type Edit, type Planner, type Section } from './planner';
+import { savedPrefix, setTripSaved } from './saved-trips';
+import { TripItinerary } from './trip-itinerary';
+import { clearHistory } from './trip-history';
+import { clearArchives } from './trip-archive';
+import { inspiration, plannerAmount, type Planner } from './planner';
 
+import type { PanelProps } from './section-props';
 import { SectionLayout } from './section-layout';
-export type PanelProps = {
-  account: Traveler & {scope?: string};
-  section: Section;
-  data: Planner;
-  edit: Edit;
-  trip?: SavedTrip;
-  trips: SavedTrip[];
-  refresh: () => void;
-  today: string;
-  children?: ReactNode;
-};
 
 function Connections({ account }: { account: Traveler }) {
   const failed = useSearchParams().get('error') === 'google';
@@ -84,20 +78,12 @@ function Profile({ account }: { account: Traveler }) {
   );
 }
 
-function Trips({ trip, trips, account, edit, refresh, today }: PanelProps) {
+function Trips({ trip, currentTrips: trips, account, edit, today }: PanelProps) {
   const chosen = trip ?? inspiration;
-  const [selected, select] = useState<number>();
-  const index =
-    selected ??
-    Math.max(
-      0,
-      chosen.days.findIndex((day) => day.date === today),
-    );
-  const day = chosen.days[index];
   return (
     <>
       <div className="tw-between">
-        <h2>{trip ? 'Saved trips' : 'Trip inspiration'}</h2>
+        <h2>{trip ? 'Your stay' : 'Trip inspiration'}</h2>
         <Link className="tw-btn" href="/account/trips?tab=search">
           Search Trip <Icon name="arrow" />
         </Link>
@@ -114,7 +100,6 @@ function Trips({ trip, trips, account, edit, refresh, today }: PanelProps) {
             value={trip?.id}
             onChange={(e) => {
               edit({ featured: e.target.value });
-              select(undefined);
             }}
           >
             {trips.map((t) => (
@@ -125,59 +110,27 @@ function Trips({ trip, trips, account, edit, refresh, today }: PanelProps) {
           </select>
         </label>
       )}
-      <h3 id="itinerary">Daily itinerary · {chosen.name}</h3>
-      {chosen.website && /^https?:\/\//i.test(chosen.website) && (
-        <a href={chosen.website} target="_blank" rel="noreferrer">
-          Visit property ↗
-        </a>
-      )}
-      {chosen.days.length > 1 && (
-        <div className="tw-days">
-          {chosen.days.map((d, i) => (
-            <button aria-pressed={index === i} key={i} onClick={() => select(i)}>
-              Day {i + 1}
-            </button>
-          ))}
-        </div>
-      )}
-      {day?.date && <strong>{day.date}</strong>}
-      {day?.stops.map((stop, i) => (
-        <div key={i} id={'stop-' + i} className="tw-stop">
-          {stop.image && (
-            <img
-              src={stop.image}
-              alt=""
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.hidden = true;
-              }}
-            />
+      {trip ? (
+        <>
+          {trips.length === 1 && <strong>{trip.name}</strong>}
+          <Link href={'/account/trips?tab=saved&entry=' + encodeURIComponent(trip.id)}>
+            View full itinerary →
+          </Link>
+          {trip.website && /^https?:\/\//i.test(trip.website) && (
+            <a href={trip.website} target="_blank" rel="noreferrer">
+              Visit property ↗
+            </a>
           )}
-          <span>
-            <strong>{stop.name}</strong>
-            <small>{stop.info}</small>
-          </span>
-          <a
-            href={
-              'https://www.google.com/maps/search/?api=1&query=' +
-              encodeURIComponent(stop.name + ', ' + chosen.destination)
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            Map ↗
-          </a>
-        </div>
-      ))}
-      {!day?.stops.length && <p>No planned stops for this day.</p>}
+        </>
+      ) : (
+        <TripItinerary chosen={chosen} today={today} />
+      )}
       {trip && (
         <button
           className="tw-remove"
           onClick={() => {
             if (!confirm('Remove this saved trip from this device?')) return;
-            localStorage.removeItem(savedPrefix(account.id) + trip.id);
-            select(undefined);
-            refresh();
+            setTripSaved(account.id, trip, false);
           }}
         >
           Remove saved trip
@@ -236,7 +189,7 @@ function Content(props: PanelProps) {
             <label>
               Entry
               <select name="operation">
-                <option value="add">Add funds to budget</option>
+                <option value="add">Increase planned budget</option>
                 <option value="expense">Record spending</option>
                 <option value="set">Set total budget</option>
                 <option value="spent">Set total spent</option>
@@ -252,36 +205,29 @@ function Content(props: PanelProps) {
         </>
       );
     case 'friends':
-    case 'journal': {
-      const friends = section === 'friends';
-      const key = friends ? 'friends' : 'notes';
       return (
         <>
-          <h2>{friends ? 'Travel companions' : 'Check in'}</h2>
+          <h2>Travel companions</h2>
           <form
             onSubmit={submit((form) => {
               const value = String(form.get('value')).trim();
-              if (value) return { [key]: [value, ...data[key]] };
+              if (value) return { friends: [value, ...data.friends] };
               setNotice('Enter some text first.');
             })}
           >
             <label>
-              {friends ? 'Companion name' : 'Journal entry'}
-              {friends ? (
-                <input name="value" maxLength={70} required />
-              ) : (
-                <textarea name="value" rows={4} maxLength={2000} required />
-              )}
+              Companion name
+              <input name="value" maxLength={70} required />
             </label>
-            <button className="tw-btn">{friends ? 'Add companion' : 'Check in'}</button>
+            <button className="tw-btn">Add companion</button>
             <output>{notice}</output>
           </form>
-          {data[key].map((text, i) => (
+          {data.friends.map((text, i) => (
             <div key={i} className="tw-between tw-item">
               <span>{text}</span>
               <button
                 aria-label={'Remove ' + text.slice(0, 30)}
-                onClick={() => edit({ [key]: data[key].filter((_, j) => j !== i) })}
+                onClick={() => edit({ friends: data.friends.filter((_, j) => j !== i) })}
               >
                 <Icon name="trash" />
               </button>
@@ -289,7 +235,6 @@ function Content(props: PanelProps) {
           ))}
         </>
       );
-    }
     case 'esim':
       return (
         <>
@@ -354,7 +299,7 @@ function Content(props: PanelProps) {
         <>
           <h2>Notifications</h2>
           {toggle('reminders', 'Show payment reminders on the overview')}
-          <p>Applies to your workspace only. No email or push alerts are sent.</p>
+          <p>Payment reminders appear on your overview.</p>
         </>
       );
     case 'privacy':
@@ -383,7 +328,8 @@ function Content(props: PanelProps) {
           <details>
             <summary>Can I pay with my trip wallet?</summary>
             <p>
-              The wallet tracks a budget and expenses you enter. It does not store payment details.
+              You can use your booking balance at checkout. Your planning budget and manually
+              entered expenses do not change this balance. Stripe handles payment details.
             </p>
           </details>
           <details>
@@ -419,19 +365,26 @@ function SectionInfo({ section, account, data, trips, trip }: PanelProps) {
       return (
         <>
           <h2>Your data</h2>
-          <p>On a shared device, clear local data before leaving.</p>
+          <p>
+            On a shared device, clear local data before leaving. Scheduled activity reminders stay
+            on your account. Cancel them in <Link href="/account/notifications">Notifications</Link>
+            .
+          </p>
           <button
             className="tw-remove"
-            onClick={() => {
+            onClick={async () => {
               if (
                 !confirm(
-                  'Clear this account’s local planner and saved trips? This cannot be undone.',
+                  'Clear this account’s local planner, search history and saved trips? This cannot be undone.',
                 )
               )
                 return;
               for (const saved of trips)
                 localStorage.removeItem(savedPrefix(account.id) + saved.id);
-              localStorage.removeItem('travelwise:planner:' + account.id);
+              localStorage.removeItem(plannerKey(account.id));
+              clearHistory(account.id);
+              await clearArchives(account.id);
+              sessionStorage.removeItem('travelwise:trip-result');
               location.reload();
             }}
           >
@@ -443,7 +396,7 @@ function SectionInfo({ section, account, data, trips, trip }: PanelProps) {
       return (
         <>
           <h2>Spending summary</h2>
-          <strong>{data.hidden ? '••••' : money(data.budget - data.spent)} available</strong>
+          <strong>{plannerAmount(data.hidden)(data.budget - data.spent)} available</strong>
           <Link href="/account/notifications">Payment reminders →</Link>
         </>
       );
@@ -481,7 +434,6 @@ function SectionInfo({ section, account, data, trips, trip }: PanelProps) {
       );
     case 'trips':
     case 'friends':
-    case 'journal':
       return (
         <>
           <h2>Trip details</h2>
@@ -497,7 +449,6 @@ function SectionInfo({ section, account, data, trips, trip }: PanelProps) {
           {section !== 'friends' && (
             <Link href="/account/friends">Travel crew · {data.friends.length} →</Link>
           )}
-          {section !== 'journal' && <Link href="/account/journal">Trip journal →</Link>}
         </>
       );
     case 'preferences':

@@ -1,3 +1,5 @@
+import { travelerCount } from './trip-summary';
+import { dayVisits, mapVisits } from './itinerary';
 import {
   isDining,
   locationOf,
@@ -12,6 +14,10 @@ export type TripResult = {
   selectedStayId?: string;
   builder: {
     exact_matches_only: true;
+    city?: string;
+    cities?: string[];
+    countries?: string[];
+    destination_choices?: { city: string; region: string }[];
     children?: number;
     additional_preferences?: Record<string, string[]>;
   };
@@ -25,14 +31,20 @@ export function replaceStay(result: TripResult, originId: string, replacement: T
   const list = result.recommendations.length ? 'recommendations' : 'alternatives';
   const stays = result[list] ?? [];
   const next = replacement.recommendations[0] ?? replacement.alternatives?.[0];
-  if (!next || !stays.some(s => s.id === originId) || stays.some(s => s.id === next.id))
+  if (!next || !stays.some((s) => s.id === originId) || stays.some((s) => s.id === next.id))
     throw new Error('This stay could not replace the selected trip.');
   return {
     ...result,
     selectedStayId: next.id,
-    [list]: stays.map(stay => stay.id !== originId ? stay : {
-      ...next, nearbyAlternative: !replacement.recommendations.length, nearbyNotes: replacement.notes,
-    }),
+    [list]: stays.map((stay) =>
+      stay.id !== originId
+        ? stay
+        : {
+            ...next,
+            nearbyAlternative: !replacement.recommendations.length,
+            nearbyNotes: replacement.notes,
+          },
+    ),
   };
 }
 
@@ -71,7 +83,11 @@ export function captureSearch(result: TripResult, scope: string) {
   } catch {
     // A large itinerary may exceed the tab quota. Never reopen an older
     // response as the latest search when that happens.
-    try { sessionStorage.removeItem(key); } catch { /* Storage disabled. */ }
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* Storage disabled. */
+    }
     return { snapshot, stored: false };
   }
 }
@@ -186,7 +202,7 @@ export function datedRoomLinks(trip: Recommendation, children?: number): Recomme
   const rooms = hotel?.details?.room_options ?? hotel?.details?.official_site?.rooms;
   const first = trip.itinerary?.[0]?.date,
     last = trip.itinerary?.at(-1)?.date;
-  const adults = trip.costs?.routes?.reduce((sum, r) => sum + (r.travelers ?? 0), 0);
+  const adults = travelerCount(trip);
   if (
     !hotel ||
     !rooms?.some((r) => r.rate_search) ||
@@ -229,12 +245,7 @@ export function pendingActivities(result: TripResult) {
   const keys = new Set<string>();
   for (const trip of [...result.recommendations, ...(result.alternatives ?? [])]) {
     for (const day of trip.itinerary ?? []) {
-      for (const stop of [
-        ...(day.stops ?? []),
-        ...(day.activity_ideas ?? []),
-        ...(day.meal_suggestions ?? []),
-        day.arrival_suggestion,
-      ]) {
+      for (const stop of dayVisits(day)) {
         if (stop?.activity_lookup) keys.add(stop.activity_lookup);
       }
     }
@@ -272,13 +283,7 @@ export function applyActivityUpdates(
     };
   }
   function updateTrip(trip: Recommendation) {
-    const itinerary = trip.itinerary?.map((d) => ({
-      ...d,
-      stops: d.stops?.map(merge),
-      activity_ideas: d.activity_ideas?.map(merge),
-      meal_suggestions: d.meal_suggestions?.map(merge),
-      arrival_suggestion: d.arrival_suggestion && merge(d.arrival_suggestion),
-    }));
+    const itinerary = trip.itinerary && mapVisits(trip.itinerary, merge);
     const event = itinerary?.flatMap((d) => d.stops ?? []).find((s) => s.place?.kind === 'event');
     return {
       ...trip,

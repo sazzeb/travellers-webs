@@ -33,13 +33,7 @@ export function tripNights(start: string, end: string): number {
   return Number.isFinite(difference) ? Math.max(0, Math.round(difference / 86_400_000)) : 0;
 }
 
-export function formatCurrency(amount: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+export { formatCurrency } from './currency';
 
 export function restoreState(raw: string | null): TravelState {
   if (!raw) return initialState;

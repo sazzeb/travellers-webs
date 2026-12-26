@@ -137,10 +137,10 @@ export function DestinationPicker({
                 </span>
                 <button
                   type="button"
-                  aria-pressed={!selected.length}
+                  disabled={!selected.length}
                   onClick={() => setCities(new Set())}
                 >
-                  Any city
+                  Clear cities
                 </button>
               </div>
             )}
@@ -187,7 +187,7 @@ export function DestinationPicker({
                 <p role="status">
                   {term
                     ? 'No matches. Try another spelling.'
-                    : 'No locations listed. You can continue with the wider area.'}
+                    : 'No locations listed. Go back or enter a city or state under Going to.'}
                 </p>
               )}
             </div>
@@ -209,6 +209,7 @@ export function DestinationPicker({
           </a>
           <button
             type="button"
+            disabled={!selected.length}
             onClick={() =>
               onConfirm(
                 current?.name ?? '',
@@ -217,7 +218,7 @@ export function DestinationPicker({
               )
             }
           >
-            {current ? 'Continue' : 'Any region'} →
+            Continue →
           </button>
         </footer>
       </div>

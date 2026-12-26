@@ -30,12 +30,54 @@ test('original header navigation follows its Figma target and browser back works
 });
 
 test('guest Search Trip accepts typed destinations and region details', async ({ page }) => {
+  const queries: string[] = [];
+  await page.route('**/api/v1/destinations/suggestions?*', route => {
+    const q = new URL(route.request().url()).searchParams.get('q')!;
+    queries.push(q);
+    const places = q === 'Ho' ? [
+      { code: 'US', region: 'Texas', city: 'Houston', label: 'Houston, TX (USA)' },
+      { code: 'CA', region: 'British Columbia', city: 'Houston', label: 'Houston, British Columbia (CAN)' },
+    ] : [{ code: 'CA', region: 'Ontario', city: '', label: 'Ontario (CAN)' }];
+    return route.fulfill({ json: { places, more: false } });
+  });
   await page.goto('/search');
-  await page.locator('[data-design-name="Going to · Input"]').click();
+  const going = page.locator('[data-design-name="Going to · Input"]');
+  await going.click();
+  const dialog = page.getByRole('dialog', { name: 'Going to' });
+  await expect(dialog.getByText(/Barcelona|Lisbon|Mexico City/)).toHaveCount(0);
   const anywhere = page.getByRole('textbox', { name: 'Search anywhere' });
-  await anywhere.fill('San Francisco');
-  await anywhere.press('Enter');
-  await expect(page.getByRole('button', { name: 'Remove San Francisco' })).toBeVisible();
+  await expect(anywhere).toBeFocused();
+  const europe = dialog.getByRole('button', { name: 'Europe' });
+  await anywhere.fill('H');
+  await expect(dialog.getByRole('group', { name: 'Suggestions' })).toHaveCount(0);
+  await anywhere.fill('Ho');
+  await expect(dialog.getByText('Houston, British Columbia (CAN)')).toBeVisible();
+  await expect(europe).toBeEnabled();
+  await dialog.getByText('Houston, TX (USA)').click();
+  await expect(europe).toBeDisabled();
+  await expect(anywhere).toHaveValue('');
+  await anywhere.fill('Ont');
+  await dialog.getByText('Ontario (CAN)').click();
+  expect(queries).toEqual(['Ho', 'Ont']);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(going).toHaveText('Houston, TX (USA) · Ontario (CAN)');
+  await expect(page.locator('[data-design-name="Europe · Continent radio"]')).toHaveCount(0);
+  await going.click();
+  await dialog.getByRole('button', { name: /Remove Houston/ }).click();
+  await expect(europe).toBeDisabled();
+  await dialog.getByRole('button', { name: /Remove Ontario/ }).click();
+  await expect(europe).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(going).toHaveText('Houston, TX (USA) · Ontario (CAN)');
+  const origin = page.getByLabel('Leaving from', { exact: true });
+  await origin.fill('DFW');
+  await origin.press('Enter');
+  await page.locator('[data-design-name="Continue"]').click();
+  await expect(page.locator('.date-trigger').first()).toBeVisible();
+  await page.goBack();
+  await page.getByRole('button', { name: /Remove Houston/ }).click();
+  await page.getByRole('button', { name: /Remove Ontario/ }).click();
+  await expect(page.locator('[data-design-name="Europe · Continent radio"]')).toBeVisible();
   await page.locator('[data-design-name^="Departure airports & region"]').first().click();
   const region = page.getByRole('textbox', { name: 'Region, city or neighborhood' });
   await region.fill('North Beach');
@@ -83,11 +125,14 @@ test('guest Search Trip opens the public filters without the account workspace',
   const origin = form.getByRole('textbox', { name: 'Leaving from', exact: true });
   await origin.fill('DFW');
   await origin.press('Enter');
-  await form.locator('[data-design-name="Europe · Continent radio"]').click();
+  await form.locator('[data-design-name="Going to · Input"]').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Europe' }).click();
   await form.locator('[data-design-name="Country · France"]').click();
   await form.locator('[data-design-name="Continue"]').click();
   const picker = page.getByRole('dialog');
+  await expect(picker.getByRole('button', { name: /Continue/ })).toBeDisabled();
   await picker.getByRole('button', { name: 'Île-de-France' }).click();
+  await expect(picker.getByRole('button', { name: /Continue/ })).toBeDisabled();
   for (const name of ['Paris', 'Versailles']) await picker.getByText(name, { exact: true }).click();
   await picker.getByRole('button', { name: /Continue/ }).click();
   await expect(page.locator('.date-trigger').first()).toBeVisible();

@@ -1,3 +1,5 @@
+import { usd } from '@/lib/currency';
+import { web, text } from './venue-links';
 import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { detail } from './listing-values';
@@ -58,20 +60,6 @@ function Panel({ venue = false, children }: { venue?: boolean; children: ReactNo
   );
 }
 
-function text(value: unknown) {
-  return typeof value === 'string' ? value.trim() : '';
-}
-function web(value: unknown) {
-  if (!text(value)) return undefined;
-  try {
-    const url = new URL(text(value));
-    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
-      ? url.href
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
 function External({
   url,
   children,
@@ -119,12 +107,7 @@ function timing(stop: Visit) {
 function gap(t: number) {
   return !t ? 'No gap' : lengthLabel(Math.abs(t)) + (t < 0 ? ' overlap' : ' available');
 }
-const money = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+
 function bookingPrice(stop: Visit, guests: number | undefined) {
   const p = stop.place;
   if (p?.kind === 'buy') return null;
@@ -138,16 +121,16 @@ function bookingPrice(stop: Visit, guests: number | undefined) {
   if (total != null) {
     const formula =
       typeof per === 'number' && guests && Math.abs(per * guests - total) < 0.01
-        ? money.format(per) + ' × ' + guests + (guests === 1 ? ' traveler' : ' travelers') + ' · '
+        ? usd.format(per) + ' × ' + guests + (guests === 1 ? ' traveler' : ' travelers') + ' · '
         : '';
     return {
-      value: total === 0 ? 'Free' : money.format(total),
+      value: total === 0 ? 'Free' : usd.format(total),
       note: total === 0 ? 'No charge in this plan' : formula + 'Estimated total',
     };
   }
   const tag = stop.price_tag;
   if (tag && tag.basis !== 'Not verified') return { value: tag.label, note: tag.basis };
-  if (typeof per === 'number') return { value: money.format(per), note: 'Per traveler' };
+  if (typeof per === 'number') return { value: usd.format(per), note: 'Per traveler' };
   return { value: 'Check price', note: 'Confirm current rates with the venue' };
 }
 
