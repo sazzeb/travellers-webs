@@ -23,9 +23,13 @@ it('opens the returned response instead of an older search when tab storage is f
   vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
     throw new DOMException('Quota exceeded', 'QuotaExceededError');
   });
-  const { snapshot, stored } = captureSearch({
-    ...result, no_match_reason: 'No matching stays in the selected cities.',
-  }, 'traveler');
+  const { snapshot, stored } = captureSearch(
+    {
+      ...result,
+      no_match_reason: 'No matching stays in the selected cities.',
+    },
+    'traveler',
+  );
   expect(stored).toBe(false);
   expect(loadSearch(old, 'traveler')).toBeNull();
   history.replaceState({}, '', currentSearchesPath(snapshot.id));
@@ -43,11 +47,14 @@ it('never substitutes a sample or stale result', () => {
 });
 
 it('only reopens the current session’s search in the account tab and rejects stale links', () => {
-  saveSearch({
-    builder: { exact_matches_only: true },
-    recommendations: [],
-    no_match_reason: 'No listings in the selected region.',
-  }, 'signed-in');
+  saveSearch(
+    {
+      builder: { exact_matches_only: true },
+      recommendations: [],
+      no_match_reason: 'No listings in the selected region.',
+    },
+    'signed-in',
+  );
   history.replaceState({}, '', '/account/trips?tab=searches');
   const view = render(<ResultView scope="signed-in" embedded />);
   expect(screen.getByText('No listings in the selected region.')).toBeVisible();
@@ -72,31 +79,54 @@ it('shows a real empty response separately from a missing search', () => {
 
 it('refreshes delayed tariffs even if the first response has no room list', async () => {
   vi.useFakeTimers();
-  const request = vi.fn()
+  const request = vi
+    .fn()
     .mockResolvedValueOnce(Response.json({}))
-    .mockResolvedValueOnce(Response.json({
-      riverside: [{ name: 'Lake Queen', source: 'https://hotel.example/', rate: {
-        amount: 123, currency: 'EUR', per_night: true, from_price: false,
-      } }],
-    }));
+    .mockResolvedValueOnce(
+      Response.json({
+        riverside: [
+          {
+            name: 'Lake Queen',
+            source: 'https://hotel.example/',
+            rate: {
+              amount: 123,
+              currency: 'EUR',
+              per_night: true,
+              from_price: false,
+            },
+          },
+        ],
+      }),
+    );
   vi.stubGlobal('fetch', request);
   const id = saveSearch({
     builder: { exact_matches_only: true },
     recommendations: [],
-    alternatives: [{
-      id: 'riverside', destination: 'Chicago', country: 'US', latitude: 41, longitude: -87,
-      accommodation: { name: 'Riverside Inn', details: { room_refresh_pending: true } },
-      costs: { currency: 'USD' },
-      itinerary: [{ day: 1, stops: [] }],
-      fit: {
-        missing_stay_fields: ['reviews'], matched_interests: [], unmatched_interests: [],
-        scheduled_stops: 0, lodging_quote_matched: false,
+    alternatives: [
+      {
+        id: 'riverside',
+        destination: 'Chicago',
+        country: 'US',
+        latitude: 41,
+        longitude: -87,
+        accommodation: { name: 'Riverside Inn', details: { room_refresh_pending: true } },
+        costs: { currency: 'USD' },
+        itinerary: [{ day: 1, stops: [] }],
+        fit: {
+          missing_stay_fields: ['reviews'],
+          matched_interests: [],
+          unmatched_interests: [],
+          scheduled_stops: 0,
+          lodging_quote_matched: false,
+        },
       },
-    }],
+    ],
   });
   history.replaceState({}, '', '?result=' + id);
   render(<ResultView />);
-  await act(async () => { await vi.advanceTimersByTimeAsync(20000); });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20000);
+  });
   expect(request).toHaveBeenCalledTimes(2);
   const details = loadSearch(id)?.alternatives?.[0].accommodation?.details;
   expect(details?.room_options?.[0].rate?.amount).toBe(123);

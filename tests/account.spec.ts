@@ -12,6 +12,7 @@ test('public navigation and protected account routes use the signed-out state', 
   await expect(page.getByRole('button', { name: /Continue with email/ })).toBeVisible();
   test.setTimeout(90000);
   const paths = [
+    '/esim',
     '/saved',
     '/trips',
     '/trips/example',

@@ -1,74 +1,46 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { filterKey as storageKey, firstForm } from '../design/guest-search';
 import { Icon } from '@/components/ui/icon';
-import { DesignLayer } from '../design/design-layer';
 import { PrototypeDialog } from '../design/design-prototype';
 import { DestinationPicker } from '../design/destination-picker';
-import { destinationActions, selectedCities } from '../design/destination-selection';
+import { destinationActions } from '../design/destination-selection';
 import {
   findBrief,
   locationStep,
   searchBlockReason,
   selectedGroups,
-  singleCountry,
   type TripFields,
-} from '../design/trip-brief';
+} from '../design/trip-filter-selection';
 import { submitTrip } from '../design/trip-search-request';
 import { useDesignPrototype } from '../design/use-design-prototype';
-import type { DesignAction, DesignLayer as Layer } from '../design/types';
+import { themedFrame } from '../design/route-screens';
+import type { DesignAction } from '../design/types';
 import type { TripResult } from '../recommendations/search-result';
 import steps from './trip-filters.json';
-import './trip-search.scss';
-import { labels, icons, type ReviewField } from './trip-steps';
+import { firstInterest, labels, icons } from './trip-steps';
+import { applyPreferences, changeGroup } from './preference-fields';
+import { countFields, disabledForParty } from '../design/travel-party';
 import { TripReview } from './trip-review';
+import { TripFilterForm } from './trip-filter-form';
+import { buildTripReview } from './trip-review-fields';
+
+import './trip-search.scss';
 
 // These three original interactive forms use the same bindings as public Search Trip.
-const forms: Record<number, string> = { 0: firstForm, 1: '61:58510', 3: '61:58957' };
-const numeric = ['Adults', 'Rooms', 'Children', 'Infants'];
-const family = ['Children', 'Infants', 'Children’s ages at time of travel'];
-type Props = { scope: string; dark: boolean; onResult: (result: TripResult) => void };
-function OriginalForm({
-  layer,
-  variables,
-  run,
-}: {
-  layer: Layer;
-  variables: ReturnType<typeof useDesignPrototype>['variables'];
-  run: (actions: DesignAction[]) => void;
-}) {
-  const container = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setScale(Math.min(1, entry.contentRect.width / layer.style.width)),
-    );
-    observer.observe(container.current!);
-    return () => observer.disconnect();
-  }, [layer.style.width]);
-  return (
-    <div
-      className="account-design-form"
-      ref={container}
-      style={{ height: layer.style.height * scale }}
-    >
-      <div
-        className="design-canvas"
-        style={{
-          transform: 'scale(' + scale + ')',
-          width: layer.style.width,
-          height: layer.style.height,
-        }}
-      >
-        <DesignLayer layer={layer} variables={variables} onAction={run} root />
-      </div>
-    </div>
-  );
-}
+const filterFormIds: Record<number, string> = { 0: firstForm, 1: '61:58510', 3: '61:58957' };
 
-export function AccountTripSearch(props: Props) {
+type TripSearchProps = {
+  scope: string;
+  dark: boolean;
+  interests?: TripFields;
+  tripBasics?: TripFields;
+  onResult: (result: TripResult) => void;
+};
+
+export function AccountTripSearch(props: TripSearchProps) {
   const [version, reset] = useState(0);
   return (
-    <Builder
+    <TripSearchBuilder
       {...props}
       key={version}
       reset={() => {
@@ -81,17 +53,25 @@ export function AccountTripSearch(props: Props) {
   );
 }
 
-function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }) {
+function TripSearchBuilder({
+  scope,
+  dark,
+  interests,
+  tripBasics,
+  reset,
+  onResult,
+}: TripSearchProps & { reset: () => void }) {
   const { screen, variables, execute, overlays, closeOverlay, error, loading } = useDesignPrototype(
-    forms[0],
+    filterFormIds[0],
     scope,
     true,
+    dark,
   );
   const [draft] = useState(() => {
     if (scope && typeof window !== 'undefined') {
       try {
         const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-        if (saved?.scope === scope && saved.screen === forms[0] && saved.fields) {
+        if (saved?.scope === scope && saved.screen === filterFormIds[0] && saved.fields) {
           return {
             fields: saved.fields as TripFields,
             resume: saved.resume === true,
@@ -110,11 +90,11 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
   const [pickerTarget, setPickerTarget] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const pending = useRef<AbortController | null>(null);
+  const pendingSearch = useRef<AbortController | null>(null);
   const root = useRef<HTMLElement>(null);
   const resumed = useRef(false);
   const resume = useEffectEvent(() => void search());
-  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => () => pendingSearch.current?.abort(), []);
   // The first autosave replaces the one-use resume marker with a normal,
   // editable draft. A retry, refresh or Back must not post a second search.
   useEffect(() => {
@@ -130,102 +110,74 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
     try {
       sessionStorage.setItem(
         storageKey,
-        JSON.stringify({ scope, screen: forms[0], step, variables, fields }),
+        JSON.stringify({ scope, screen: filterFormIds[0], step, variables, fields }),
       );
     } catch {
       /* In-memory search still works. */
     }
   }, [scope, screen, step, variables, fields]);
   const form = screen?.children?.find((layer) => layer.name.endsWith(' · Form'));
-  const target = forms[step];
+  const target = filterFormIds[step];
   const needsForm = target && form?.name !== labels[step] + ' · Form';
   useEffect(() => {
     if (screen && needsForm && !loading && !error)
       execute([{ kind: 'INTERNAL_NODE', target, navigation: 'NAVIGATE' }]);
   }, [screen, needsForm, loading, error, execute, target]);
-  const brief = screen && findBrief(screen);
-  if (!screen || !brief)
+  const tripBrief = screen && findBrief(screen);
+  if (!screen || !tripBrief)
     return (
       <div role="status">
         {error || 'Loading trip filters…'}
         {error && <button onClick={() => location.reload()}>Retry</button>}
       </div>
     );
-  const groups = selectedGroups(brief, variables, fields);
+  const groups = selectedGroups(tripBrief, variables, fields);
   const locations = locationStep(groups, variables);
   // A saved draft may predate the location requirement.
   if (step !== 0 && locations.issue) {
     setStep(0);
     return null;
   }
-  const country = singleCountry(groups);
-  const choices = steps.map(({ name }, i) => {
-    const lines: ReviewField[] = [];
-    for (const [key, group] of groups.get(name) ?? []) {
-      if (group.choices.length)
-        lines.push({ label: key, value: group.choices.map((x) => x.label).join(', ') });
-    }
-    if (i === 0) {
-      const continents: string[] = [];
-      for (const [continent, g] of groups.get('Destinations') ?? []) {
-        if (g.choices.length)
-          lines.push({ label: continent, value: g.choices.map((x) => x.label).join(' · ') });
-        else if (g.continent) continents.push(continent);
-      }
-      if (continents.length) lines.push({ label: 'Continent', value: continents.join(', ') });
-      if (country && country.code === variables.destinationCountry) {
-        if (variables.destinationRegion)
-          lines.push({ label: 'Region', value: String(variables.destinationRegion) });
-        const cities = selectedCities(variables);
-        if (cities.length)
-          lines.push({ label: 'Cities', value: cities.map((x) => x.name).join(', ') });
-      }
-    }
-    return lines;
-  });
-  const origin = groups.get(labels[0]);
-  const place = (name: string) => origin?.get(name)?.choices.map(choice => choice.label).join(' · ');
-  const destinations = Array.from(groups.get('Destinations')?.values() ?? []).flatMap((g) =>
-    g.choices.map((x) => x.label),
-  );
-  const issue = searchBlockReason(screen, variables, fields);
-  function navigate(index: number) {
+  const { country, choices, place, destinations } = buildTripReview(groups, variables);
+  const searchBlocker = searchBlockReason(screen, variables, fields);
+  function navigateToStep(index: number) {
     if (busy) return;
     setNotice('');
     setStep(index);
     root.current?.scrollIntoView({ block: 'start' });
   }
-  function go(index: number) {
+  function requestStep(index: number) {
     if (index !== 0 && locations.issue) {
       if (locations.picker) setPickerTarget(index);
       else setNotice(locations.issue);
       return;
     }
-    navigate(index);
+    navigateToStep(index);
   }
-  function run(actions: DesignAction[]) {
+  function handleDesignActions(actions: DesignAction[]) {
     const nav = actions.find((a) => a.kind === 'INTERNAL_NODE' && a.navigation === 'NAVIGATE');
     if (nav?.target) {
-      const next = Object.entries(forms).find(([, id]) => id === nav.target);
+      const target = themedFrame(nav.target, false);
+      const next = Object.entries(filterFormIds).find(([, id]) => id === target);
       const index = next
         ? Number(next[0])
-        : nav.target === '61:58619'
+        : target === '61:58619'
           ? 2
-          : nav.target === '61:59236'
+          : target === '61:59236'
             ? 4
             : -1;
       if (index >= 0 && index !== step) {
         execute(actions.filter((a) => a !== nav));
-        go(index);
+        requestStep(index);
         return;
       }
     }
     execute(actions);
   }
   async function search() {
-    if (!screen || issue || pending.current) return;
+    if (!screen || searchBlocker || pendingSearch.current) return;
     const controller = new AbortController();
-    pending.current = controller;
+    pendingSearch.current = controller;
     setBusy(true);
     setNotice('');
     try {
@@ -235,32 +187,37 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
       if (!controller.signal.aborted)
         setNotice(e instanceof Error ? e.message : 'Search failed. Please retry.');
     } finally {
-      pending.current = null;
+      pendingSearch.current = null;
       setBusy(false);
     }
   }
   const current = steps[step];
   const values = fields[labels[step]] ?? {};
   const party = values['Party type']?.[0];
-  function change(label: string, items: string[]) {
-    const next = { ...values, [label]: items };
-    if (label === 'Party type') {
-      if (items[0] !== 'Family') for (const key of family) delete next[key];
-      if (items[0] === 'Solo') {
-        next.Adults = ['1'];
-        next.Rooms = ['1'];
-        delete next['Rooms & beds'];
-      } else if (party === 'Solo') {
-        delete next.Adults;
-        delete next.Rooms;
-      }
-    }
-    setFields({ ...fields, [labels[step]]: next });
+  function updateFilterGroup(label: string, items: string[]) {
+    setFields({ ...fields, [labels[step]]: changeGroup(values, label, items) });
   }
   return (
     <section className="account-builder" ref={root}>
       <div className="tw-between">
         <h2>Filter a Trip that suits your travel needs</h2>
+        {(['tripBasics', 'interests'] as const).map((section) => {
+          const saved = section === 'tripBasics' ? tripBasics : interests;
+          if (!saved || !Object.keys(saved).length) return null;
+          const merged = applyPreferences(fields, saved, section);
+          const title = section === 'tripBasics' ? 'trip basics' : 'interests';
+          return (
+            <button
+              key={section}
+              type="button"
+              className="account-control"
+              disabled={busy || merged === fields}
+              onClick={() => setFields(merged)}
+            >
+              {merged === fields ? 'No new ' + title + ' to apply' : 'Apply saved ' + title}
+            </button>
+          );
+        })}
         <button
           disabled={busy}
           onClick={() => {
@@ -280,11 +237,11 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
               'Destination'}
           </strong>
           <p>
-            {choices.filter((x, i) => x.length && (i !== 0 || !locations.issue)).length} of 19 sections filled ·{' '}
-            {issue ? 'Review requirements' : 'Ready to search'}
+            {choices.filter((x, i) => x.length && (i !== 0 || !locations.issue)).length} of 19
+            sections filled · {searchBlocker ? 'Review requirements' : 'Ready to search'}
           </p>
         </div>
-        <button className="account-control" onClick={() => go(19)}>
+        <button className="account-control" onClick={() => requestStep(19)}>
           Your trip brief <Icon name="arrow" style={{ transform: 'rotate(-45deg)' }} />
         </button>
       </div>
@@ -306,12 +263,14 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
           </div>
           {labels.map((name, i) => (
             <div key={name}>
-              {(i === 0 || i === 7) && <small>{i ? 'Interests and needs' : 'Trip basics'}</small>}
+              {(i === 0 || i === firstInterest) && (
+                <small>{i ? 'Interests and needs' : 'Trip basics'}</small>
+              )}
               <button
                 aria-label={name}
                 title={name}
                 aria-current={i === step ? 'step' : undefined}
-                onClick={() => go(i)}
+                onClick={() => requestStep(i)}
               >
                 <Icon name={icons[i]} size={18} />
                 <span>{name}</span>
@@ -321,7 +280,11 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
           ))}
         </nav>
         <div className="account-step">
-          <select aria-label="Jump to a filter" value={step} onChange={(e) => go(+e.target.value)}>
+          <select
+            aria-label="Jump to a filter"
+            value={step}
+            onChange={(e) => requestStep(+e.target.value)}
+          >
             {labels.map((name, i) => (
               <option key={name} value={i}>
                 {i + 1} · {name}
@@ -337,7 +300,7 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
             needsForm || !form ? (
               !error && <p role="status">Loading filter…</p>
             ) : (
-              <OriginalForm
+              <TripFilterForm
                 layer={form}
                 variables={
                   step === 3
@@ -349,14 +312,14 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
                       }
                     : variables
                 }
-                run={run}
+                run={handleDesignActions}
               />
             )
           ) : (
             <>
               <small>
                 {current
-                  ? (step < 7 ? 'Trip basics' : 'Interests and needs') +
+                  ? (step < firstInterest ? 'Trip basics' : 'Interests and needs') +
                     ' · ' +
                     (step + 1) +
                     ' of 19'
@@ -365,13 +328,12 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
               <h2>{current?.title ?? 'Review your trip'}</h2>
               <p>{current?.info ?? 'Check your choices and edit any section.'}</p>
               {current ? (
-                current.fields.map(({ label, kind, choices: options }) => {
+                current.fields.map(({ label, kind, choices: presets }) => {
                   const selected = values[label] ?? [];
-                  const disabled =
-                    step === 2 &&
-                    (family.includes(label)
-                      ? party !== 'Family'
-                      : party === 'Solo' && ['Adults', 'Rooms', 'Rooms & beds'].includes(label));
+                  // Text fields already show their custom value in the input.
+                  const options =
+                    kind !== 'field' ? [...new Set([...presets, ...selected])] : presets;
+                  const disabled = step === 2 && disabledForParty(label, party);
                   return (
                     <fieldset key={label} disabled={disabled}>
                       <legend>
@@ -381,25 +343,25 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
                         <input
                           aria-label={label}
                           type={
-                            numeric.includes(label)
+                            countFields.includes(label)
                               ? 'number'
                               : label.endsWith(' start')
                                 ? 'time'
                                 : 'text'
                           }
                           min={
-                            numeric.includes(label)
+                            countFields.includes(label)
                               ? ['Rooms', 'Adults'].includes(label)
                                 ? 1
                                 : 0
                               : undefined
                           }
                           placeholder={
-                            numeric.includes(label) ? 'Enter a number' : 'Type your own choice'
+                            countFields.includes(label) ? 'Enter a number' : 'Type your own choice'
                           }
                           value={selected[0] ?? ''}
                           onChange={(e) =>
-                            change(label, e.target.value.trim() ? [e.target.value] : [])
+                            updateFilterGroup(label, e.target.value.trim() ? [e.target.value] : [])
                           }
                         />
                       )}
@@ -409,7 +371,7 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
                             key={x}
                             aria-pressed={selected.includes(x)}
                             onClick={() =>
-                              change(
+                              updateFilterGroup(
                                 label,
                                 selected.includes(x)
                                   ? selected.filter((v) => v !== x)
@@ -434,8 +396,8 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
               ) : (
                 <TripReview
                   choices={choices}
-                  issue={issue}
-                  go={go}
+                  issue={searchBlocker}
+                  go={requestStep}
                   from={place('Leaving from') || place('Departure airports') || 'Choose origin'}
                   to={
                     place('Going to') ||
@@ -447,7 +409,7 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
                 />
               )}
               <div className="tw-between account-step-actions">
-                <button onClick={() => go(step - 1)}>
+                <button onClick={() => requestStep(step - 1)}>
                   {current ? (
                     '←'
                   ) : (
@@ -456,13 +418,13 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
                   Back
                 </button>
                 {current ? (
-                  <button className="tw-btn" onClick={() => go(step + 1)}>
+                  <button className="tw-btn" onClick={() => requestStep(step + 1)}>
                     {step === 18 ? 'Review trip' : 'Continue'} <Icon name="arrow" />
                   </button>
                 ) : busy ? (
-                  <button onClick={() => pending.current?.abort()}>Cancel search</button>
+                  <button onClick={() => pendingSearch.current?.abort()}>Cancel search</button>
                 ) : (
-                  <button className="tw-btn" disabled={!!issue} onClick={search}>
+                  <button className="tw-btn" disabled={!!searchBlocker} onClick={search}>
                     Search now <Icon name="search" />
                   </button>
                 )}
@@ -483,7 +445,7 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
           onConfirm={(region, cities, symbol) => {
             execute(destinationActions(country.code, region, cities, symbol));
             setPickerTarget(null);
-            navigate(pickerTarget);
+            navigateToStep(pickerTarget);
           }}
         />
       )}
@@ -494,7 +456,7 @@ function Builder({ scope, dark, reset, onResult }: Props & { reset: () => void }
           dark={dark}
           layer={layer}
           variables={variables}
-          onAction={run}
+          onAction={handleDesignActions}
           onClose={closeOverlay}
         />
       ))}

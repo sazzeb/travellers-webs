@@ -2,6 +2,7 @@ import { Modal } from '@/components/ui/primitives';
 import { downloadJson } from '@/lib/download-json';
 import { useState } from 'react';
 import { useTravel } from '@/components/providers/travel-provider';
+
 export function ProfileForm() {
   const { state, update, notify } = useTravel();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -85,9 +86,8 @@ export function ProfileForm() {
           <button
             className="button danger"
             onClick={() => {
-              update((s) => ({
+              update(() => ({
                 version: 1,
-                theme: s.theme,
                 profile: null,
                 savedIds: [],
                 trips: [],

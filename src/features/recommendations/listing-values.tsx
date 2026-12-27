@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 export function display(value: unknown): ReactNode {
   if (typeof value === 'string') {
     const text = value.trim();

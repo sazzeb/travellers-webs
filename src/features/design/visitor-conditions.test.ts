@@ -26,7 +26,8 @@ it('recovers from both a blocked location provider and a missing weather observa
   expect(await lookupVisitor()).toEqual({
     city: 'Sugar Land',
     country: 'United States',
-    culture: 'Listen for the accordion and bajo sexto playing together, the signature sound of Texas conjunto music.',
+    culture:
+      'Listen for the accordion and bajo sexto playing together, the signature sound of Texas conjunto music.',
     region: 'Texas, United States',
     temperature: '50 °F',
     weatherSource: 'MET Norway',

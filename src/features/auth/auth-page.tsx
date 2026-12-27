@@ -18,6 +18,7 @@ type AuthScreen =
   | 'welcome'
   | 'apple'
   | 'passkey';
+
 export function AuthPage() {
   const { update, notify } = useTravel();
   const router = useRouter();

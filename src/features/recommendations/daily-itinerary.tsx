@@ -1,32 +1,31 @@
+import { StopEditor, useStopEditor } from './stop-editor';
 import { countryName, travelerCount } from './trip-summary';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { detail } from './listing-values';
-import { TimelineStop, StopForm } from './timeline-stop';
+import { TimelineStop } from './timeline-stop';
 import { StopDetails } from './stop-details';
-import { activityLabel, isDining, type Recommendation, type ItineraryDay } from './types';
-
+import { activityLabel, type Recommendation } from './types';
 import {
   dayPlan,
   minutes,
   stopName,
   dateLabel,
-  duration,
   timelineRows,
   dayTotals,
   refreshDraft,
 } from './itinerary';
 import { mapSearch } from './venue-links';
-import { price, MealLinks, VisitPrice, StopPhoto } from './stop-content';
-import { Zoom } from './zoom';
+import { MealLinks, VisitPrice, StopPhoto } from './stop-content';
 import { BookButton, useBookingDraft } from '../booking/checkout';
-function Fields({ values }: { values: Record<string, unknown> }) {
+import { DailyTimelineChart } from './daily-timeline-chart';
+
+function DaySummaryFields({ values }: { values: Record<string, unknown> }) {
   return (
     <dl>{Object.entries(values).map(([key, value]) => detail(key.replaceAll('_', ' '), value))}</dl>
   );
 }
 
-type Stop = NonNullable<ItineraryDay['stops']>[number];
 function DayBadge({ plan }: { plan: ReturnType<typeof dayPlan> }) {
   const { count, outings, stops } = plan;
   if (!stops.length && count) {
@@ -39,6 +38,7 @@ function DayBadge({ plan }: { plan: ReturnType<typeof dayPlan> }) {
     </span>
   );
 }
+
 export function DailyItinerary({
   match,
   matches,
@@ -50,12 +50,8 @@ export function DailyItinerary({
 }) {
   const [active, setActive] = useState(0);
   const { draft, setDraft } = useBookingDraft();
-  const [zoom, setZoom] = useState(100);
-  const [editing, setEditing] = useState<number | null>(null);
-  const [mealIndex, setMealIndex] = useState<number>();
+
   const [travelTimes, setTravelTimes] = useState<Record<string, number | null>>({});
-  const [query, setQuery] = useState('');
-  const modal = useRef<HTMLDialogElement>(null);
   // A draft owns timing and labels; the server still owns venue evidence.
   const days = refreshDraft(match.itinerary ?? [], draft);
   const strip = useRef<HTMLDivElement>(null);
@@ -73,43 +69,12 @@ export function DailyItinerary({
   const plans = days.map(dayPlan);
   const { day, date, stops, ideas, mealIdeas, suggestion, outings, count } =
     plans[active] ?? dayPlan({ day: 1 });
-  const { meal_suggestions: suggestedMeals = [], meal_searches: mealSearches = [] } =
-    days[active] ?? {};
+  const { meal_searches: mealSearches = [] } = days[active] ?? {};
   const meals = stops.length - outings;
   const rows = timelineRows(stops, mealIdeas, mealSearches);
-  const candidates = (match.itinerary ?? [])
-    .flatMap((d) => d.stops ?? [])
-    .filter((s) => stopName(s).toLowerCase().includes(query.toLowerCase()));
   const { events, total, cost } = dayTotals(stops);
-  function change(next: Stop[]) {
-    setDraft(
-      days.map((d, i) =>
-        i === active
-          ? {
-              ...d,
-              stops: [...next].sort(
-                (a, b) => (minutes(a.start) ?? 1440) - (minutes(b.start) ?? 1440),
-              ),
-            }
-          : d,
-      ),
-    );
-    modal.current?.close();
-  }
-  function edit(index: number | null, meal?: Stop) {
-    setQuery('');
-    setMealIndex(meal ? suggestedMeals.indexOf(meal) : undefined);
-    setEditing(index);
-    modal.current?.showModal();
-  }
-  const editingMeal = mealIndex == null ? undefined : suggestedMeals[mealIndex];
-  const target = editingMeal ?? (editing != null ? stops[editing] : undefined);
-  const slots = stops.flatMap((s, i) => {
-    const start = minutes(s.start),
-      length = duration(s);
-    return start == null || length == null ? [] : [{ s, i, start, length }];
-  });
-  const end = Math.max(1440, ...slots.map((slot) => slot.start + slot.length));
+  const editor = useStopEditor(days, active, stops);
+  const { edit, change } = editor;
   const timelineRef = useRef<HTMLDivElement>(null);
   function focusStop(i: number) {
     const el = timelineRef.current?.querySelectorAll<HTMLButtonElement>(
@@ -356,160 +321,24 @@ export function DailyItinerary({
             {match.event && (
               <details>
                 <summary>Event information</summary>
-                <Fields
+                <DaySummaryFields
                   values={{ event: match.event, event_data_status: match.event_data_status }}
                 />
               </details>
             )}
           </div>
         </div>
-        <dialog ref={modal} id="modal" aria-label="Plan activities">
-          <div className="row">
-            <h2>{editing === null ? 'Search activities' : target ? 'Edit stop' : 'Add a stop'}</h2>
-            <button onClick={() => modal.current?.close()}>Close</button>
-          </div>
-          <div id="content">
-            {editing === null ? (
-              <>
-                <p>Activities from this itinerary</p>
-                <input
-                  id="query"
-                  type="search"
-                  aria-label="Find an activity"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                {candidates.map((s, i) => (
-                  <div className="row result activity-option" key={i}>
-                    <StopPhoto stop={s} />
-                    <div>
-                      {stopName(s)}
-                      <MealLinks stop={s} />
-                      <VisitPrice stop={s} />
-                    </div>
-                    <button className="pill" onClick={() => change([...stops, s])}>
-                      Add
-                    </button>
-                  </div>
-                ))}
-                {!candidates.length && <p>No matching activities.</p>}
-              </>
-            ) : (
-              <StopForm
-                key={editingMeal ? stopName(editingMeal) : editing}
-                target={target}
-                remove={
-                  target && !editingMeal
-                    ? () => change(stops.filter((_, i) => i !== editing))
-                    : undefined
-                }
-                save={(updated) => {
-                  if (editingMeal) {
-                    setDraft(
-                      days.map((d, index) =>
-                        index !== active
-                          ? d
-                          : {
-                              ...d,
-                              meal_suggestions: d.meal_suggestions?.map((m, index) =>
-                                index === mealIndex ? updated : m,
-                              ),
-                            },
-                      ),
-                    );
-                    modal.current?.close();
-                    return;
-                  }
-                  change(
-                    target
-                      ? stops.map((s, i) => (i === editing ? updated : s))
-                      : [...stops, updated],
-                  );
-                }}
-              />
-            )}
-          </div>
-        </dialog>
+        <StopEditor editor={editor} original={match.itinerary ?? []} />
       </div>
-      <div className="daily-chart">
-        <section id="xdaily">
-          <div id="dailyTabs">
-            <a href="#xcompare">Trip scores</a>
-            <a href="#xdaily">Daily timeline</a>
-          </div>
-          <div className="row">
-            <div>
-              <div className="eyebrow">DAILY TIMELINE</div>
-              <h2>
-                {match.destination} · Day {day}
-              </h2>
-              <div className="small">
-                {activityLabel(outings)} · {meals} dining {meals === 1 ? 'stop' : 'stops'} · {total}{' '}
-                min scheduled
-              </div>
-            </div>
-            <div className="flex">
-              <div className="xmode" id="xdates">
-                {days.map((d, i) => (
-                  <button key={i} aria-pressed={active === i} onClick={() => setActive(i)}>
-                    Day {d.day}
-                  </button>
-                ))}
-              </div>
-              <Zoom zoom={zoom} setZoom={setZoom} />
-            </div>
-          </div>
-          <div className="xpanel">
-            <div className="xscroll">
-              <div id="xdplot" className="xplot" style={{ width: zoom + '%' }}>
-                <div className="xline xhead">
-                  <span>Local time</span>
-                  <div className="xtrack last">
-                    {[0, 6, 12, 18].map((t) => (
-                      <b key={t} style={{ left: (t * 6000) / end + '%' }}>
-                        {t}:00
-                      </b>
-                    ))}
-                  </div>
-                  <span>Price info</span>
-                </div>
-                {slots.map(({ s, i, start, length }) => (
-                  <button key={i} className="xline" onClick={() => focusStop(i)}>
-                    <span className="xtitle">
-                      {stopName(s)}
-                      <small>{String(s.start)}</small>
-                    </span>
-                    <div className="xtrack">
-                      <i
-                        className={
-                          s.place?.kind === 'event' ? 'event' : isDining(s) ? 'dining' : ''
-                        }
-                        style={{
-                          left: (start * 100) / end + '%',
-                          width: (length * 100) / end + '%',
-                        }}
-                      />
-                    </div>
-                    <span className="timeline-price" title={price(s) ?? undefined}>
-                      {price(s)}
-                    </span>
-                  </button>
-                ))}
-                {!slots.length && (
-                  <a className="pill" href="#planner">
-                    Plan a stop ↑
-                  </a>
-                )}
-              </div>
-            </div>
-            <div className="xkey">
-              <b>Activity</b>
-              <b>Event</b>
-              <b className="dining">Food &amp; dining</b> Select a stop for details.
-            </div>
-          </div>
-        </section>
-      </div>
+      <DailyTimelineChart
+        destination={match.destination}
+        days={days}
+        active={active}
+        selectDay={setActive}
+        plan={plans[active] ?? dayPlan({ day: 1 })}
+        total={total}
+        focusStop={focusStop}
+      />
     </>
   );
 }

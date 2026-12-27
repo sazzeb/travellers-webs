@@ -10,6 +10,9 @@
   font-weight: 600 900;
   font-display: swap;
 }
+body:has(.tw-top[data-theme='dark']) {
+  background: #19171f;
+}
 .tw-top,
 .tw-account-footer,
 .tw-workspace {
@@ -118,20 +121,10 @@
     gap: clamp(12px, 2vw, 30px);
     position: relative;
   }
-  .tw-round,
   .tw-initials {
-    border: 1px solid var(--edge);
     border-radius: 50%;
-    width: 36px;
-    height: 36px;
     display: grid;
     place-items: center;
-  }
-  .tw-round:hover {
-    background: var(--tint);
-  }
-  .tw-initials {
-    border: 0;
     background: var(--tint);
     color: var(--accent);
     width: 38px;

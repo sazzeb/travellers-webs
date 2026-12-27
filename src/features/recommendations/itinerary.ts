@@ -9,6 +9,7 @@ export function dayVisits(day: ItineraryDay) {
     ...(day.arrival_suggestion ? [day.arrival_suggestion] : []),
   ];
 }
+
 export function mapVisits(days: ItineraryDay[], transform: (stop: Visit) => Visit): ItineraryDay[] {
   return days.map((day) => ({
     ...day,
@@ -18,6 +19,7 @@ export function mapVisits(days: ItineraryDay[], transform: (stop: Visit) => Visi
     arrival_suggestion: day.arrival_suggestion && transform(day.arrival_suggestion),
   }));
 }
+
 export function refreshDraft(original: ItineraryDay[], draft?: ItineraryDay[]) {
   if (!draft) return original;
   const byId = new Map<unknown, Visit>();
@@ -30,6 +32,7 @@ export function refreshDraft(original: ItineraryDay[], draft?: ItineraryDay[]) {
     return { ...visit, place: fresh.place, price_tag: fresh.price_tag, activity_lookup: null };
   });
 }
+
 export function minutes(value: unknown) {
   const parts = typeof value === 'string' && /^(\d{1,2}):(\d{2})/.exec(value);
   return parts ? Number(parts[1]) * 60 + Number(parts[2]) : null;
@@ -65,11 +68,13 @@ export const dateLabel = (date?: string | null) =>
         day: 'numeric',
       })
     : 'Flexible';
+
 export function duration(stop: Visit) {
   const start = minutes(stop.start),
     end = minutes(stop.end);
   return start == null || end == null ? null : end - start + (end < start ? 1440 : 0);
 }
+
 export function timelineRows(stops: Visit[], mealIdeas: Visit[], mealSearches: string[]) {
   // Keep the actual stop index for edit and chart actions. A meal idea is not
   // part of the route, time or cost until the traveler adds it.
@@ -86,6 +91,7 @@ export function timelineRows(stops: Visit[], mealIdeas: Visit[], mealSearches: s
   ].sort((a, b) => a.time - b.time);
   return rows;
 }
+
 export function dayTotals(stops: Visit[]) {
   const events = stops.filter((s) => s.place?.kind === 'event').length;
   const total = stops.reduce((sum, s) => sum + (duration(s) ?? 0), 0);

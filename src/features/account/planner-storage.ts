@@ -1,5 +1,6 @@
 import { isRecord, isStringArray } from '@/lib/storage-validation';
 import { empty, type Planner } from './planner';
+import { applyPreferences } from './preference-fields';
 
 export const plannerKey = (user: string) => 'travelwise:planner:' + user;
 
@@ -28,8 +29,17 @@ export function restorePlanner(raw: string | null): Planner {
       Object.assign(data, { [key]: field });
     }
   }
-  if (isStringArray(value.friends)) data.friends = value.friends;
+  if (Array.isArray(value.friends)) {
+    data.friends = value.friends.flatMap((entry: unknown) => {
+      // Earlier versions stored names only.
+      if (typeof entry === 'string') return [{ name: entry, email: '' }];
+      if (!isRecord(entry) || typeof entry.name !== 'string') return [];
+      return [{ name: entry.name, email: typeof entry.email === 'string' ? entry.email : '' }];
+    });
+  }
   if (isStringArray(value.notes)) data.notes = value.notes;
+  data.interests = applyPreferences({}, value.interests, 'interests');
+  data.tripBasics = applyPreferences({}, value.tripBasics, 'tripBasics');
   if (isRecord(value.preferences))
     data.preferences = Object.fromEntries(
       Object.entries(value.preferences).filter(

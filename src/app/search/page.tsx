@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-
 import { redirect } from 'next/navigation';
 import { DesignPrototype } from '@/features/design/design-prototype';
 import { routeScreens } from '@/features/design/route-screens';

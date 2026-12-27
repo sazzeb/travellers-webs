@@ -86,6 +86,61 @@ dialog.tw-checkout {
     overflow: auto;
     overscroll-behavior: contain;
   }
+  .budget-input {
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+    padding: 15px;
+    border-radius: 16px;
+    background: #f7f4fc;
+    .budget-fields,
+    .budget-presets {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: minmax(0, 1fr) 100px;
+    }
+    label {
+      min-width: 0;
+      display: grid;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    input[type='number'],
+    select {
+      background: white;
+      border: 1px solid #cec6d7;
+      border-radius: 10px;
+      width: 100%;
+      min-width: 0;
+      height: 46px;
+      padding: 8px 10px;
+      font-size: 16px;
+    }
+    .budget-presets {
+      grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+    }
+    button {
+      padding: 9px 4px;
+      border: 1px solid #d9cdea;
+      border-radius: 10px;
+      background: white;
+      font-size: 13px;
+      font-weight: 700;
+      color: #6036ac;
+      overflow-wrap: anywhere;
+      &:hover,
+      &[aria-pressed='true'] {
+        background: #6337b2;
+        color: white;
+      }
+    }
+  }
+  .budget-test {
+    text-align: center;
+    color: #774900;
+    font-weight: 600;
+  }
   .booking-lines label {
     border-bottom: 1px solid #ebe7f0;
     padding: 14px 2px;
@@ -144,6 +199,25 @@ dialog.tw-checkout {
   .credit {
     font-size: 28px;
     letter-spacing: -1px;
+  }
+  .holding-cart {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+    .tw-between {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+    .deposit {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
   }
 }
 .tw-workspace .book-choice {

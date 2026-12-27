@@ -1,4 +1,40 @@
 /* Live-data variants layered over explorer-base.css. */
+body[data-theme='dark'] {
+  color-scheme: dark;
+  --p: #c4a0ff;
+  --panel: #24212c;
+  background: #19171f;
+  color: #faf9ff;
+
+  :where(a, button, input, select) {
+    background-color: transparent;
+    color: inherit;
+    border-color: #57525e;
+  }
+  :is(aside, dialog, .photos, .room, .xpanel, .xcard, .xfloat, .xcard em, .arrival-idea,
+      .rec-overview, .rec-map-status, .rec-map-picker, .stay-distance, .stay-decision,
+      .twFold .twBox, dialog > .row, #spot, #bookbar, #dock, #xdplot .xhead, #planner .dest) {
+    background-color: var(--panel);
+    color: #faf9ff;
+    border-color: #393541;
+  }
+  .twFold, dialog.nearby-stays, #stay .nearby-stays .near-round svg, #stay .stay-grid .near-stars svg {
+    color: #faf9ff;
+  }
+  .nearby-stays :is(.near-round, .near-emblem, .near-placeholder), .venue-icon {
+    background: #322643;
+  }
+  .nearby-stays p, .near-search label small, .near-rate span, .near-footer, .stay-source, .stay-bill .stay-fees {
+    color: #c2becc;
+  }
+  .dining-stop .tag { color: #76d9ce; }
+  .visit-price :is(a, small), .twFold summary svg { color: var(--p); }
+  .nearby-stays p[role='alert'] { color: #ff9bae; }
+  :is(.cta, #days .chosen, .rec-pin, .xmode button[aria-pressed='true'], .xzoom button:hover) {
+    background: #6337b2;
+    color: white;
+  }
+}
 body {
   overflow-wrap: anywhere;
 }

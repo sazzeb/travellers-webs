@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DestinationPicker } from './destination-picker';
 import { resolveActions } from './expressions';
 import { destinationActions, selectedCities } from './destination-selection';
-import { findBrief, locationStep, selectedGroups, singleCountry, TripBrief } from './trip-brief';
+import { findBrief, locationStep, selectedGroups, singleCountry } from './trip-filter-selection';
+import { TripBrief } from './trip-brief';
 import { searchRequest } from './trip-search-request';
 import type { DesignLayer, DesignVariables } from './types';
 

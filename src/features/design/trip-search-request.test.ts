@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, it, vi } from 'vitest';
-import { searchBlockReason } from './trip-brief';
+import { searchBlockReason } from './trip-filter-selection';
 import { placeActions } from './destination-selection';
 import { resolveActions } from './expressions';
 import { claimGuestSearch, filterKey, stageGuestSearch } from './guest-search';
@@ -247,9 +247,17 @@ it('does not carry a previous search’s family, budget, cities or times into a 
       signal,
       { Activities: { 'Earliest start': ['09:35'] } },
     );
-    await submitTrip(screen, {
-      ...vars, '61:5': 'Argyle, Texas', '61:156': false, '61:11': true, '61:10': 'Lyon',
-    }, signal);
+    await submitTrip(
+      screen,
+      {
+        ...vars,
+        '61:5': 'Argyle, Texas',
+        '61:156': false,
+        '61:11': true,
+        '61:10': 'Lyon',
+      },
+      signal,
+    );
     expect(posts).toHaveLength(2);
     expect(posts[0]).toMatchObject({
       constraints: { child_ages: [3, 6] },

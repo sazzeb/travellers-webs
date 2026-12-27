@@ -1,8 +1,10 @@
 import { currencyFormatter } from '@/lib/currency';
 import { useState } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { labels, icons, type ReviewField } from './trip-steps';
+import { firstInterest, labels, icons, type ReviewField } from './trip-steps';
+
 import './trip-review.scss';
+
 export function TripReview({
   choices,
   issue,
@@ -17,7 +19,7 @@ export function TripReview({
   go: (index: number) => void;
 }) {
   const [tab, setTab] = useState(0);
-  const tabs = [choices.slice(0, 7), choices.slice(7)];
+  const tabs = [choices.slice(0, firstInterest), choices.slice(firstInterest)];
   const counts = tabs.map((sections) => sections.filter((items) => items.length).length);
   const field = (index: number, label: string) =>
     choices[index].find((item) => item.label === label)?.value ?? '';

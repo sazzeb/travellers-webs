@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { signOut } from '@/app/auth/actions';
 import { Icon } from '@/components/ui/icon';
+
 import './site-header.scss';
 
 const links = [
@@ -17,13 +19,13 @@ const links = [
 
 type HeaderProps = {
   name: string | null;
+  photoUrl?: string;
   dark: boolean;
-  toggleTheme: () => void;
   current?: string;
   navigate?: (label: string) => void;
 };
 
-export function SiteHeader({ name, dark, toggleTheme, current, navigate }: HeaderProps) {
+export function SiteHeader({ name, photoUrl, dark, current, navigate }: HeaderProps) {
   const pathname = usePathname();
   const active =
     current ??
@@ -90,14 +92,6 @@ export function SiteHeader({ name, dark, toggleTheme, current, navigate }: Heade
           })}
         </nav>
         <div className="tw-actions">
-          <button
-            type="button"
-            className="tw-round"
-            aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-            onClick={toggleTheme}
-          >
-            <Icon name={dark ? 'sun' : 'moon'} size={17} />
-          </button>
           {first ? (
             <>
               <button
@@ -108,13 +102,24 @@ export function SiteHeader({ name, dark, toggleTheme, current, navigate }: Heade
                 onClick={() => setOpen(open === 'profile' ? null : 'profile')}
               >
                 <span className="tw-initials">
-                  {name
-                    ?.trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => part[0])
-                    .join('')
-                    .toUpperCase()}
+                  {photoUrl ? (
+                    <Image
+                      unoptimized
+                      src={photoUrl}
+                      width={38}
+                      height={38}
+                      alt=""
+                      style={{ borderRadius: '50%' }}
+                    />
+                  ) : (
+                    name
+                      ?.trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part) => part[0])
+                      .join('')
+                      .toUpperCase()
+                  )}
                 </span>
                 <span>{first}</span>
                 <Icon name="chevron" size={15} style={{ transform: 'rotate(90deg)' }} />

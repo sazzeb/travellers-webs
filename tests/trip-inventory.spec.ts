@@ -159,7 +159,13 @@ for (const scenario of ['domestic', 'Europe', 'strict']) {
     // Capture the upstream body before navigation releases the browser's network resource.
     let payload = '';
     await page.route('**/api/platform/api/v1/trips/search', async (route) => {
-      const upstream = await route.fetch({ timeout: 63000 });
+      // Exercise the local inventory without requesting live provider quotes in offline runs.
+      const upstream = await route.fetch({
+        timeout: 63000,
+        ...(process.env.TRAVEL_TEST_OFFLINE === '1' && {
+          postData: { ...route.request().postDataJSON(), live_data: false },
+        }),
+      });
       payload = await upstream.text();
       await expect(
         page.locator('.account-segments').getByRole('button', { name: 'Search new trips' }),

@@ -101,3 +101,18 @@ it('links Google without replacing the existing session', async () => {
   expect(new Headers(init?.headers).get('authorization')).toBe('Bearer account-session');
   expect(stored.has('travelwise_session')).toBe(false);
 });
+
+it('does not issue a Google session while device verification is pending', async () => {
+  vi.mocked(accountRequest)
+    .mockResolvedValueOnce(Response.json({ nonce: 'challenge', provider_nonce: 'provider-nonce' }))
+    .mockResolvedValueOnce(
+      Response.json({ status: 'verification_required', verification_token: 'v'.repeat(43) }),
+    );
+  const start = await GET(new Request(url));
+  const state = new URL(start.headers.get('location')!).searchParams.get('state');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ id_token: 'test-id-token' })));
+  const response = await GET(new Request(url + '?code=test&state=' + state));
+  expect(response.headers.get('location')).toBe('http://localhost:3000/auth?verify=device');
+  expect(stored.has('travelwise_session')).toBe(false);
+  expect(stored.get('tw_device')).toBe('v'.repeat(43));
+});

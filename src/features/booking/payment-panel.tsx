@@ -1,82 +1,38 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Box } from '../account/section-controls';
-import { Checkout, TestNotice } from './checkout';
-import { bookings, pendingBookings, syncSaved, usd, type History, type Order } from './orders';
+import { useContext } from 'react';
+import Link from 'next/link';
+import { SectionCard } from '../account/section-controls';
+import { TestNotice } from './checkout-dialog';
+import { inHoldingCart, formatUsd } from './orders';
+import { orderTitles, useOrderLedger, WalletContext, BudgetButton } from './wallet-context';
 
-export function useBookingSync(user: string) {
-  useEffect(() => {
-    if (!pendingBookings(user)) return;
-    void bookings()
-      .then((h) => syncSaved(user, h.orders))
-      .catch(() => {
-        /* Retry on next visit or from Plan & booking. */
-      });
-  }, [user]);
+type PanelProps = { user: string; hidden?: boolean };
+
+export function PaymentPanel(props: PanelProps) {
+  const ledger = useOrderLedger(props.user, 'bookings');
+  return <OrderHistoryPanel {...props} ledger={ledger} />;
 }
 
-const titles = { booking: 'Booking', fund: 'Wallet deposit', card: 'Card setup' };
-export function PaymentPanel({
-  user,
-  wallet = false,
-  hidden = false,
-}: {
-  user: string;
-  wallet?: boolean;
-  hidden?: boolean;
-}) {
-  const params = useSearchParams();
-  const id = params.get('order');
-  const cancelled = params.get('cancel') === '1';
-  const [history, setHistory] = useState<History>();
-  const [action, setAction] = useState<'fund' | 'card'>();
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
-  const [version, reload] = useState(0);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      if (id && !version) {
-        try {
-          const order = await bookings<Order>('/refresh', { id, cancel: cancelled });
-          if (active) setNotice(titles[order.kind] + ' · ' + order.status.replace('_', ' '));
-        } catch {
-          if (active) setError('Payment not verified yet. Refresh the order to check its status.');
-        }
-      }
-      const result = await bookings();
-      if (!active) return;
-      setHistory(result);
-      if (!wallet) await syncSaved(user, result.orders);
-    }
-    void load().catch((e) => {
-      if (active) setError(e.message);
-    });
-    return () => {
-      active = false;
-    };
-  }, [user, id, cancelled, version, wallet]);
-  const money = (n: number) => (hidden ? '••••' : usd(n));
-  async function update(order: Order, cancel = false) {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await bookings<Order>('/refresh', { id: order.id, cancel });
-      setNotice(titles[result.kind] + ' · ' + result.status.replace('_', ' '));
-      reload((v) => v + 1);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Order pending.');
-    } finally {
-      setBusy(false);
-    }
-  }
+export function WalletPayments(props: PanelProps) {
+  const ledger = useContext(WalletContext)!;
+  return <OrderHistoryPanel {...props} ledger={ledger} wallet />;
+}
+
+function OrderHistoryPanel({
+  hidden,
+  wallet,
+  ledger,
+}: PanelProps & { wallet?: boolean; ledger: ReturnType<typeof useOrderLedger> }) {
+  const { history, id, busy, notice, error, update } = ledger;
+  const money = (n: number) => (hidden ? '••••' : formatUsd(n));
+  const cart = history?.orders.filter(inHoldingCart) ?? [];
   const rows =
     history?.orders.filter((o) =>
-      wallet ? o.kind !== 'booking' || o.method === 'wallet' : o.kind === 'booking',
+      wallet
+        ? !inHoldingCart(o) && (o.kind !== 'booking' || o.method === 'wallet')
+        : o.kind === 'booking',
     ) ?? [];
   return (
-    <Box title={wallet ? 'Booking balance' : 'Bookings'}>
+    <SectionCard title={wallet ? 'Booking balance' : 'Bookings'}>
       <div className="booking-history" id={wallet ? 'funds' : undefined}>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
@@ -86,23 +42,82 @@ export function PaymentPanel({
             {wallet && history.mode !== 'off' && (
               <>
                 <strong className="credit">{money(history.balance)}</strong>
-                <p>Spendable on bookings only. Your planning budget is separate.</p>
+                <p>Available for bookings.</p>
+                {!!history.allocated && (
+                  <p>
+                    {money(history.allocated)} reserved for shared trips. Manage reservations in
+                    Friends.
+                  </p>
+                )}
                 <div>
-                  <button className="tw-btn" onClick={() => setAction('fund')}>
-                    Add funds
-                  </button>
-                  <button className="account-control" onClick={() => setAction('card')}>
-                    Add card
-                  </button>
+                  <BudgetButton />
                 </div>
                 <small>Credit card, Apple Pay or Google Pay where supported.</small>
-                {action && (
-                  <Checkout
-                    kind={action}
-                    user={user}
-                    close={() => setAction(undefined)}
-                    onComplete={() => reload((v) => v + 1)}
-                  />
+                {history.mode === 'test' && (
+                  <details>
+                    <summary>Stripe sandbox checks</summary>
+                    <p>Complete a deposit with each method. Only captured Stripe payments count.</p>
+                    {['Card', 'Apple Pay', 'Google Pay'].map((method) => {
+                      const verified = rows.some(
+                        (order) =>
+                          order.kind === 'fund' &&
+                          order.method === 'stripe' &&
+                          order.status === 'confirmed' &&
+                          order.reference === method &&
+                          !order.reversed_cents,
+                      );
+                      return (
+                        <p key={method}>
+                          {method} · {verified ? 'Verified' : 'Not verified'}
+                        </p>
+                      );
+                    })}
+                  </details>
+                )}
+                {cart.length > 0 && (
+                  <section className="holding-cart" aria-label="Holding cart">
+                    <div className="tw-between">
+                      <h3>Holding cart</h3>
+                      <strong>{money(cart.reduce((n, o) => n + o.amount, 0))} pending</strong>
+                    </div>
+                    <p>Deposits only count toward your budget after payment is collected.</p>
+                    {cart.map((o) => (
+                      <div className="deposit" key={o.id}>
+                        <strong>
+                          {money(o.amount)} ·{' '}
+                          {o.status === 'processing' ? 'Verifying payment' : 'Awaiting payment'}
+                        </strong>
+                        {o.status === 'quoted' && (
+                          <small>Review by {new Date(o.expires).toLocaleTimeString()}</small>
+                        )}
+                        <div>
+                          {o.status !== 'processing' && (
+                            <>
+                              <BudgetButton
+                                resume={{ ...o, mode: history.mode, balance: history.balance }}
+                              />
+                              <button
+                                className="account-control"
+                                disabled={busy}
+                                onClick={() => update(o, true)}
+                              >
+                                {o.status === 'quoted' ? 'Remove' : 'Cancel checkout'}
+                              </button>
+                            </>
+                          )}
+                          {o.status !== 'quoted' && (
+                            <button
+                              className="account-control"
+                              disabled={busy}
+                              onClick={() => update(o)}
+                            >
+                              Check payment
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </section>
                 )}
               </>
             )}
@@ -112,18 +127,14 @@ export function PaymentPanel({
             {rows.map((o) => (
               <details key={o.id} open={o.id === id || undefined}>
                 <summary>
-                  {o.items[0]?.name ?? titles[o.kind]}
+                  {o.items[0]?.name ?? orderTitles[o.kind]}
                   {o.items.length > 1 ? ' + ' + (o.items.length - 1) : ''} ·{' '}
                   {o.status.replace('_', ' ')} {o.amount > 0 && '· ' + money(o.amount)}
                 </summary>
                 {!!o.reversed_cents && <p>Reversed or on hold: {money(o.reversed_cents)}</p>}
                 <small>
                   {new Date(o.created).toLocaleString()} ·{' '}
-                  {o.method === 'wallet'
-                    ? 'Wallet'
-                    : o.method === 'stripe'
-                      ? 'Stripe'
-                      : 'Simulation'}
+                  {o.method === 'wallet' ? 'Wallet' : 'Stripe'}
                   {o.reference ? ' · ' + o.reference : ''}
                 </small>
                 {o.items.map((i, n) => (
@@ -133,11 +144,13 @@ export function PaymentPanel({
                     {i.room && ' · ' + i.room} · {money(i.cents!)}
                   </p>
                 ))}
-                {['checkout', 'processing', 'refund_pending'].includes(o.status) && (
-                  <button className="account-control" disabled={busy} onClick={() => update(o)}>
-                    Refresh order
-                  </button>
-                )}
+                {o.kind === 'esim' && <Link href="/account/esim">Manage eSIM →</Link>}
+                {o.kind !== 'esim' &&
+                  ['checkout', 'processing', 'refund_pending'].includes(o.status) && (
+                    <button className="account-control" disabled={busy} onClick={() => update(o)}>
+                      Refresh order
+                    </button>
+                  )}
                 {o.status === 'checkout' && (
                   <button
                     className="account-control"
@@ -152,6 +165,6 @@ export function PaymentPanel({
           </>
         )}
       </div>
-    </Box>
+    </SectionCard>
   );
 }

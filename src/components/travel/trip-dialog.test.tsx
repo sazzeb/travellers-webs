@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TravelProvider, useTravel } from '@/components/providers/travel-provider';
 import { TripDialog } from './trip-dialog';
+
 function Notebook() {
   const { state } = useTravel();
   return <output data-testid="trips">{JSON.stringify(state.trips)}</output>;

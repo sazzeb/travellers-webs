@@ -1,29 +1,33 @@
 'use client';
 
 import { type ReactNode } from 'react';
-import { useTravel } from '@/components/providers/travel-provider';
+import { useDisplayTheme } from '@/features/account/use-display-theme';
 import { SiteHeader } from '@/components/layout/site-header';
-
 import { TravelerId } from './traveler-id';
 
 export function TravelerShell({
   id,
   name,
+  photoUrl,
+  dark: savedTheme,
   children,
 }: {
   id: string;
   name: string;
+  photoUrl?: string;
+  dark?: boolean;
   children: ReactNode;
 }) {
-  const { state, update } = useTravel();
+  const dark = useDisplayTheme(id, savedTheme);
   return (
     <TravelerId.Provider value={id}>
-      <SiteHeader
-        name={name}
-        dark={state.theme === 'dark'}
-        toggleTheme={() => update((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))}
-      />
-      {children}
+      <div
+        data-theme={dark ? 'dark' : 'light'}
+        style={{ background: 'var(--canvas)', color: 'var(--ink)' }}
+      >
+        <SiteHeader name={name} photoUrl={photoUrl} dark={dark} />
+        {children}
+      </div>
     </TravelerId.Provider>
   );
 }

@@ -1,11 +1,20 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { verifiedAccount, verifiedSession } from './platform-session';
+import { accountRequest, verifiedAccount, verifiedSession } from './platform-session';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('next/headers', () => ({ cookies: async () => ({ get }) }));
 afterEach(() => {
   vi.unstubAllGlobals();
   get.mockReset();
+});
+
+it('sends the linked Apple login intent as a query, not part of the endpoint name', async () => {
+  const request = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal('fetch', request);
+  await accountRequest('social/apple/start?intent=signin', { method: 'POST' });
+  const [url] = request.mock.calls[0];
+  expect(url.pathname).toMatch(/\/api\/v1\/auth\/social\/apple\/start$/);
+  expect(url.search).toBe('?intent=signin');
 });
 
 it('rejects a missing cookie without requesting private data', async () => {

@@ -4,6 +4,7 @@ import { useTravel } from '@/components/providers/travel-provider';
 import { catalog } from '@/data/catalog';
 import { ContentCard } from '@/components/travel/content-card';
 import { EmptyState, PageHeading } from '@/components/ui/primitives';
+
 export function SavedPage() {
   const { state } = useTravel();
   const items = catalog.filter((item) => state.savedIds.includes(item.id));

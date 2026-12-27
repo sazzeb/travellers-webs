@@ -1,6 +1,6 @@
 import type { PanelProps } from './section-props';
 import Link from 'next/link';
-import { Box, Row, Pair } from './section-controls';
+import { SectionCard, SettingsRow, SectionColumns } from './section-controls';
 import { useSearchParams } from 'next/navigation';
 import { AccountTripSearch } from './trip-search';
 import { currentSearchesPath } from './sections';
@@ -16,7 +16,9 @@ import { Icon } from '@/components/ui/icon';
 import { plannerAmount } from './planner';
 import { TripLibrary } from './trip-library';
 import { CurrentTrip } from './current-trip';
+import { SharedEntries } from './shared-trip';
 import { PaymentPanel } from '../booking/payment-panel';
+
 export function TripsSection({
   account,
   data,
@@ -72,13 +74,13 @@ export function TripsSection({
   const [query, setQuery] = useState('');
   const amount = plannerAmount(data.hidden);
   const crew = (
-    <Box title="Travel crew" action={<Link href="/account/friends">Manage ↗</Link>}>
-      <Row
+    <SectionCard title="Travel crew" action={<Link href="/account/friends">Manage ↗</Link>}>
+      <SettingsRow
         icon="friends"
         title={data.friends.length + ' companions'}
-        info={data.friends.join(', ')}
+        info={data.friends.map((f) => f.name).join(', ')}
       />
-    </Box>
+    </SectionCard>
   );
   const names = [
     'Search new trips',
@@ -101,12 +103,12 @@ export function TripsSection({
       .includes(query.toLowerCase()),
   );
   const saved = (
-    <Box
+    <SectionCard
       title={query ? 'Search results' : tab}
       action={<Link href="/account/trips?tab=search">+ Plan trip</Link>}
     >
       {results.map((item) => (
-        <Row key={item.id} title={item.destination} info={item.name} icon="suitcase">
+        <SettingsRow key={item.id} title={item.destination} info={item.name} icon="suitcase">
           <button
             className="account-control"
             onClick={() => {
@@ -118,24 +120,32 @@ export function TripsSection({
           >
             View
           </button>
-        </Row>
+        </SettingsRow>
       ))}
       {!results.length && (
         <p>{query ? 'No matching saved trips.' : 'Save a search as a trip to keep it here.'}</p>
       )}
-    </Box>
+    </SectionCard>
   );
   const sidebar = (
     <>
-      <Box title="Trip details">
-        <Row title={trip?.destination || 'No current trip'} info={trip?.name} icon="calendar" />
-        <Row title="Trip spending" info={amount(data.spent)} icon="wallet">
+      <SectionCard title="Trip details">
+        <SettingsRow
+          title={trip?.destination || 'No current trip'}
+          info={trip?.name}
+          icon="calendar"
+        />
+        <SettingsRow title="Trip spending" info={amount(data.spent)} icon="wallet">
           <Link href="/account/wallet">Wallet</Link>
-        </Row>
-        <Row title="Trip reminders" info="Email and text reminders for activities" icon="bell">
+        </SettingsRow>
+        <SettingsRow
+          title="Trip reminders"
+          info="Email and text reminders for activities"
+          icon="bell"
+        >
           <Link href="/account/notifications">Edit</Link>
-        </Row>
-      </Box>
+        </SettingsRow>
+      </SectionCard>
       {crew}
     </>
   );
@@ -191,8 +201,20 @@ export function TripsSection({
           </button>
         ))}
       </div>
+      {!entryId && (searchesTab || requestedTab === 'saved' || tab === 'Current trips') && (
+        <SharedEntries
+          query={query}
+          kind={searchesTab ? 'search' : requestedTab === 'saved' ? 'save' : 'activity'}
+        />
+      )}
       {searchTab ? (
-        <AccountTripSearch scope={account.scope ?? ''} dark={data.dark} onResult={showResults} />
+        <AccountTripSearch
+          scope={account.scope ?? ''}
+          dark={data.dark}
+          interests={data.interests}
+          tripBasics={data.tripBasics}
+          onResult={showResults}
+        />
       ) : library ? (
         <TripLibrary
           key={tab + ':' + (entryId ?? '')}
@@ -210,7 +232,7 @@ export function TripsSection({
           <ResultView scope={account.scope} embedded inMemory={inMemory} />
         </TravelerId.Provider>
       ) : tab !== 'Current trips' || query ? (
-        <Pair
+        <SectionColumns
           left={
             <>
               {tab === 'Plan & booking' && <PaymentPanel user={account.id} hidden={data.hidden} />}
@@ -235,7 +257,7 @@ export function TripsSection({
           }
         />
       ) : pastTrips.length ? (
-        <Box title="Active trips events">
+        <SectionCard title="Active trips events">
           <p>
             No current trips. Your completed itineraries are in{' '}
             <Link href="/account/trips?tab=past">Past trips</Link>.
@@ -243,15 +265,15 @@ export function TripsSection({
           <Link className="tw-btn" href="/account/trips?tab=search">
             Plan a trip
           </Link>
-        </Box>
+        </SectionCard>
       ) : (
-        <Pair
+        <SectionColumns
           left={
             <>
               {children}
-              <Box title="Active trips events">
+              <SectionCard title="Active trips events">
                 <p>Save a stay to see your upcoming activities here.</p>
-              </Box>
+              </SectionCard>
               {panel}
             </>
           }

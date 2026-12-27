@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { Icon } from '@/components/ui/icon';
 import { AccommodationPhoto } from '../recommendations/accommodation-photo';
 import { dateLabel, mapVisits, minutes, stopName } from '../recommendations/itinerary';
 import { currentSearch, type SearchSnapshot } from '../recommendations/search-result';
@@ -7,20 +9,33 @@ import type { Recommendation, Visit } from '../recommendations/types';
 import { activeEvents } from './active-events';
 import { BookingScope, BookButton } from '../booking/checkout';
 import { TravelerId } from '../recommendations/traveler-id';
-import { Box, Pair } from './section-controls';
+import { SectionCard, SectionColumns } from './section-controls';
 import type { SavedTrip } from './saved-trips';
 import { restoreArchive } from './trip-archive';
+
 import '../../../public/design/stop-details.css';
+
 import './current-trip.scss';
 
-function Events({ stay, now }: { stay: Recommendation; now: Date }) {
+function Events({
+  stay,
+  now,
+  savedZone,
+  dashboard,
+}: {
+  stay: Recommendation;
+  now: Date;
+  savedZone?: string;
+  dashboard?: { compact: boolean };
+}) {
   const [draft, setDraft] = useState<Recommendation>();
   const [editing, setEditing] = useState<Visit>();
   const [travel, setTravel] = useState<Record<string, number | null>>({});
   const modal = useRef<HTMLDialogElement>(null);
   const plan = draft ?? stay;
-  const { day, events, timeZone, finished } = activeEvents(plan, now);
+  const { day, events, date, timeZone, finished } = activeEvents(plan, now, savedZone);
   const dayTitle = day && 'Day ' + day.day + ' · ' + dateLabel(day.date);
+  const title = day?.date === date ? 'Today’s itinerary' : 'Trip itinerary';
   function save(updated: Visit) {
     const itinerary = mapVisits(plan.itinerary ?? [], (stop) =>
       stop === editing ? updated : stop,
@@ -33,8 +48,19 @@ function Events({ stay, now }: { stay: Recommendation; now: Date }) {
   }
   return (
     <BookingScope stay={plan}>
-      <Box title="Active trips events" action={<BookButton />}>
-        <div className="active-events" id="itinerary" aria-live="polite">
+      <SectionCard
+        title={dashboard ? title : 'Active trips events'}
+        action={
+          dashboard ? (
+            <Link href="/account/trips">
+              View all <Icon name="arrow" size={18} />
+            </Link>
+          ) : (
+            <BookButton />
+          )
+        }
+      >
+        <div className="active-events" id={dashboard ? undefined : 'itinerary'} aria-live="polite">
           {dayTitle && <h3>{dayTitle}</h3>}
           <small>
             {stay.destination} · {timeZone ? 'Destination local time' : 'Device local time'}
@@ -52,7 +78,7 @@ function Events({ stay, now }: { stay: Recommendation; now: Date }) {
               </button>
             </div>
           )}
-          <div id="timeline">
+          <div id={dashboard ? undefined : 'timeline'}>
             {events.map(({ stop, index, tag, source }) => {
               const key = JSON.stringify([
                 source.day,
@@ -72,7 +98,8 @@ function Events({ stay, now }: { stay: Recommendation; now: Date }) {
               return (
                 <TimelineStop
                   key={key}
-                  id={index >= 0 ? 'stop-' + index : undefined}
+                  compact={dashboard?.compact}
+                  id={!dashboard && index >= 0 ? 'stop-' + index : undefined}
                   match={plan}
                   stop={stop}
                   bookingDay={source.date}
@@ -106,7 +133,7 @@ function Events({ stay, now }: { stay: Recommendation; now: Date }) {
             <p>{finished ? 'This trip has ended.' : 'No more events for this day.'}</p>
           )}
         </div>
-      </Box>
+      </SectionCard>
     </BookingScope>
   );
 }
@@ -118,13 +145,15 @@ export function CurrentTrip({
   memory,
   trip,
   sidebar,
+  dashboard,
 }: {
   now: Date;
   user: string;
   scope: string;
   memory?: SearchSnapshot;
   trip: SavedTrip;
-  sidebar: ReactNode;
+  sidebar?: ReactNode;
+  dashboard?: { compact: boolean };
 }) {
   const [stay, setStay] = useState<Recommendation>();
   useEffect(() => {
@@ -139,13 +168,17 @@ export function CurrentTrip({
     };
   }, [user, trip, scope, memory]);
   if (!stay) return <p role="status">Loading your trip…</p>;
+  const events = (
+    <Events stay={stay} now={now} savedZone={trip.timing?.timeZone} dashboard={dashboard} />
+  );
+  if (dashboard) return <TravelerId.Provider value={user}>{events}</TravelerId.Provider>;
   return (
     <>
       <section className="trip-gallery" aria-label={trip.name}>
         <AccommodationPhoto name={trip.name} photos={stay.accommodation?.photos} />
       </section>
       <TravelerId.Provider value={user}>
-        <Pair left={<Events stay={stay} now={now} />} right={sidebar} />
+        <SectionColumns left={events} right={sidebar} />
       </TravelerId.Provider>
     </>
   );

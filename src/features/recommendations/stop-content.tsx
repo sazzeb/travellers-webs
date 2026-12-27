@@ -2,6 +2,7 @@ import { usePhotoFallback } from './use-photo-fallback';
 import { Icon } from '@/components/ui/icon';
 import { isDining, type Visit } from './types';
 import { web, mapSearch } from './venue-links';
+
 export function price(stop: Visit) {
   if (stop.place?.kind === 'buy') return null;
   return (
@@ -11,6 +12,7 @@ export function price(stop: Visit) {
       : 'Price unavailable')
   );
 }
+
 export function MealLinks({ stop }: { stop: Visit }) {
   const p = stop.place;
   if (!p || !isDining(stop)) return null;
@@ -64,6 +66,7 @@ export function VisitPrice({ stop }: { stop: Visit }) {
     </div>
   );
 }
+
 export function StopPhoto({ stop, compact = false }: { stop: Visit; compact?: boolean }) {
   const { available, reject } = usePhotoFallback();
   const src =

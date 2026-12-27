@@ -1,10 +1,13 @@
 import type { Expense, TravelerProfile, Trip, WorkspaceEntry } from '@/types/travel';
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+
 export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
+
 export function isTrip(value: unknown): value is Trip {
   return (
     isRecord(value) &&
@@ -19,6 +22,7 @@ export function isTrip(value: unknown): value is Trip {
     value.travelers <= 20
   );
 }
+
 export function isExpense(value: unknown): value is Expense {
   return (
     isRecord(value) &&
@@ -29,6 +33,7 @@ export function isExpense(value: unknown): value is Expense {
     typeof value.paid === 'boolean'
   );
 }
+
 export function isWorkspaceEntry(value: unknown): value is WorkspaceEntry {
   return (
     isRecord(value) &&
@@ -36,6 +41,7 @@ export function isWorkspaceEntry(value: unknown): value is WorkspaceEntry {
     typeof value.completed === 'boolean'
   );
 }
+
 export function isProfile(value: unknown): value is TravelerProfile {
   return (
     isRecord(value) &&

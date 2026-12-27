@@ -9,6 +9,7 @@ export type DesignExpression =
       arguments: DesignExpression[];
     };
 export type DesignVariables = Record<string, DesignExpression>;
+
 export interface DesignAction {
   kind: 'INTERNAL_NODE' | 'SET_VARIABLE' | 'CONDITIONAL' | 'CLOSE' | 'URL';
   target?: string;
@@ -21,11 +22,13 @@ export interface DesignAction {
   transition?: string;
   url?: string;
 }
+
 export interface DesignInteraction {
   event: 'ON_CLICK' | 'AFTER_TIMEOUT';
   timeout?: number;
   actions: DesignAction[];
 }
+
 export interface DesignLayer {
   overlay?: { background: string; closeOutside: boolean };
   id: string;
@@ -41,6 +44,7 @@ export interface DesignLayer {
   bindings?: { field: string; value: DesignExpression }[];
   children?: DesignLayer[];
 }
+
 export interface DesignScreen {
   id: string;
   name: string;
@@ -50,6 +54,7 @@ export interface DesignScreen {
   width: number;
   height: number;
 }
+
 export interface DesignRuntime {
   variables: DesignVariables;
   index: Record<string, string>;

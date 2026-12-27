@@ -1,2 +1,5 @@
-import { DesignRoute } from '@/features/design/design-route';
-export default function Page() { return <DesignRoute path="/esim" />; }
+import { redirect } from 'next/navigation';
+
+export default function Page() {
+  redirect('/account/esim');
+}

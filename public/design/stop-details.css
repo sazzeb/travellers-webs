@@ -1,5 +1,5 @@
 /* Activity card disclosures */
-#timeline .stop:has(> .twFold) {
+:is(#timeline, .active-events) .stop:has(> .twFold) {
   row-gap: 12px;
   align-items: start;
 }
@@ -183,11 +183,11 @@
   letter-spacing: -0.6px;
   line-height: 1.2;
 }
-#timeline .twFold .twSources {
+:is(#timeline, .active-events) .twFold .twSources {
   font-size: 12px;
   line-height: 1.65;
 }
-#timeline .twFold .twSources summary {
+:is(#timeline, .active-events) .twFold .twSources summary {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;

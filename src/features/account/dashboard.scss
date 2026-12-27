@@ -743,7 +743,7 @@
       padding-inline: 10px;
     }
     .tw-hero .tw-btn,
-    .tw-wallet .tw-row a {
+    .tw-wallet .tw-row :is(a, button) {
       padding: 9px;
       font-size: 12px;
       min-height: 38px;

@@ -53,13 +53,23 @@ export function tripTiming(stay: Recommendation) {
   return { timeZone: destinationZone(stay), lastMinute };
 }
 
-function tripClock(now: Date, timeZone?: string) {
-  const calendar = new Intl.DateTimeFormat('sv-SE', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+function tripClock(
+  now: Date,
+  timeZone?: string,
+): { date: string; minute: number; timeZone?: string } {
+  let calendar: Intl.DateTimeFormat;
+  try {
+    calendar = new Intl.DateTimeFormat('sv-SE', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+  } catch (error) {
+    // Summary-only trips may carry a zone this device doesn't recognize.
+    if (timeZone) return tripClock(now);
+    throw error;
+  }
   // Keep the previous itinerary day at 00:00, but never extend an event's end minute.
   const date = calendar.format(now.getTime() - 60000);
   const clock = new Intl.DateTimeFormat('en-GB', {
@@ -69,31 +79,23 @@ function tripClock(now: Date, timeZone?: string) {
     hourCycle: 'h23',
   });
   const minute = (minutes(clock.format(now)) ?? 0) + (calendar.format(now) === date ? 0 : 1440);
-  return { date, minute };
+  return { date, minute, timeZone };
 }
 
-export function tripHasEnded(
+export function tripStatus(
   lastDate: string | undefined,
   timing: ReturnType<typeof tripTiming> | undefined,
   now: Date,
 ) {
-  if (!lastDate || !Number.isFinite(Date.parse(lastDate))) return false;
-  let local;
-  try {
-    local = tripClock(now, timing?.timeZone);
-  } catch {
-    // A saved zone may not be available on this device.
-    local = tripClock(now);
-  }
-  const { date, minute } = local;
+  const { date, minute } = tripClock(now, timing?.timeZone);
+  if (!lastDate || !Number.isFinite(Date.parse(lastDate))) return { date, ended: false };
   // Count calendar days, not elapsed hours: daylight saving can change a day's length.
   const days = (Date.parse(date) - Date.parse(lastDate)) / 86400000;
-  return days * 1440 + minute > (timing?.lastMinute ?? 1440);
+  return { date, ended: days * 1440 + minute > (timing?.lastMinute ?? 1440) };
 }
 
-export function activeEvents(stay: Recommendation, now: Date) {
-  const timeZone = destinationZone(stay);
-  const { date, minute } = tripClock(now, timeZone);
+export function activeEvents(stay: Recommendation, now: Date, savedZone?: string) {
+  const { date, minute, timeZone } = tripClock(now, destinationZone(stay) ?? savedZone);
   const days = stay.itinerary ?? [];
   const first = days[0];
   const day =
@@ -114,5 +116,5 @@ export function activeEvents(stay: Recommendation, now: Date) {
         .map((event) => ({ ...event, index: -1 })),
     );
   const lastDate = days.at(-1)?.date;
-  return { day, events, timeZone, finished: !!lastDate && lastDate < date && !events.length };
+  return { day, events, date, timeZone, finished: !!lastDate && lastDate < date && !events.length };
 }

@@ -14,21 +14,32 @@ const layer: Layer = {
 };
 describe('original Figma layer interactions', () => {
   it('replaces the postcard labels using a single visitor and weather lookup', async () => {
-    const fetcher = vi.fn()
-      .mockResolvedValueOnce(Response.json({
-        city: 'Sugar Land', region: 'Texas', country_name: 'United States', country_code: 'US',
-        latitude: 29.62, longitude: -95.63,
-      }))
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          city: 'Sugar Land',
+          region: 'Texas',
+          country_name: 'United States',
+          country_code: 'US',
+          latitude: 29.62,
+          longitude: -95.63,
+        }),
+      )
       .mockResolvedValueOnce(Response.json({ current: { temperature_2m: 0 } }));
     vi.stubGlobal('fetch', fetcher);
     const node = (name: string, children?: Layer[]): Layer => ({
-      ...layer, key: name, name, text: undefined, interactions: undefined, children,
+      ...layer,
+      key: name,
+      name,
+      text: undefined,
+      interactions: undefined,
+      children,
     });
     try {
       const postcard = node('Destination postcard · Lisbon', [
-        node('Lisbon.'), node('Lisbon street photograph', [
-          node('Lisboa, Portugal'), node('38.72° N   9.14° W'),
-        ]),
+        node('Lisbon.'),
+        node('Lisbon street photograph', [node('Lisboa, Portugal'), node('38.72° N   9.14° W')]),
       ]);
       render(<DesignLayer layer={postcard} variables={{}} onAction={vi.fn()} />);
       expect(await screen.findByText('Sugar Land')).toBeVisible();

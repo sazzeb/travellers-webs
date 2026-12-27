@@ -2,6 +2,7 @@
 
 import { memo, useEffect } from 'react';
 import type { CSSProperties } from 'react';
+import { flagEmoji } from '@/components/ui/country-flag';
 import { evaluateExpression } from './expressions';
 import { TripDates } from './trip-dates';
 import { TripBudget } from './trip-budget';
@@ -54,25 +55,30 @@ export const DesignLayer = memo(function DesignLayer({
   const textBinding = layer.bindings?.find((binding) => binding.field === 'TEXT_DATA');
   let text = textBinding ? String(evaluateExpression(textBinding.value, variables)) : layer.text;
   if (onSearch && text === 'Start with the basics or jump to a preference. Every step is optional.')
-    text = 'Required: origin & destination, dates & duration, travel party, accommodation and at least two interests.';
+    text =
+      'Required: origin & destination, dates & duration, travel party, accommodation and at least two interests.';
   if (text === 'Choose departure and return dates, or continue if your dates are open.')
     text = 'Choose both departure and return dates before searching.';
   const changed = text !== layer.text;
-  const searchButton = onSearch && layer.children?.some(child => /^Review trip(?:\s*→)?$/i.test(child.text ?? ''));
+  const searchButton =
+    onSearch && layer.children?.some((child) => /^Review trip(?:\s*→)?$/i.test(child.text ?? ''));
   const style: CSSProperties = { ...layer.style };
   const searchLocked = searchButton && !!searchBlocked;
-  if (searchLocked) Object.assign(style, { filter: 'grayscale(1)', opacity: 0.5, cursor: 'not-allowed' });
+  if (searchLocked)
+    Object.assign(style, { filter: 'grayscale(1)', opacity: 0.5, cursor: 'not-allowed' });
   if (root) {
     style.position = 'relative';
     style.left = 0;
     style.top = 0;
   }
-  if (layer.name === 'Scrollable Dates & duration controls' &&
-      layer.children?.some(child => child.name === 'Departure date · Input')) {
+  if (
+    layer.name === 'Scrollable Dates & duration controls' &&
+    layer.children?.some((child) => child.name === 'Departure date · Input')
+  ) {
     return <TripDates style={style} variables={variables} onAction={onAction} />;
   }
 
-  if (layer.name === "Leaving from · Input") {
+  if (layer.name === 'Leaving from · Input') {
     return <OriginPicker style={style} variables={variables} onAction={onAction} />;
   }
 
@@ -85,51 +91,73 @@ export const DesignLayer = memo(function DesignLayer({
       const presetKeys = ['61:283', '61:284', '61:285', '61:286', '61:287'];
       const selected = !!value.trim();
       const changes = {
-        ...Object.fromEntries(presetKeys.map(key => [key, false])),
+        ...Object.fromEntries(presetKeys.map((key) => [key, false])),
         [valueKey]: selected ? value : 'Choose region, city or neighborhood',
         [visibleKey]: selected,
       };
-      onAction(Object.entries(changes).map(([variable, value]) => ({ kind: 'SET_VARIABLE', variable, value })));
+      onAction(
+        Object.entries(changes).map(([variable, value]) => ({
+          kind: 'SET_VARIABLE',
+          variable,
+          value,
+        })),
+      );
     };
-    return <input type="text" className="filter-step-field" style={style}
-      aria-label={label} placeholder={label} maxLength={120}
-      value={active ? String(variables[valueKey]) : ''}
-      onChange={event => update(event.target.value)}
-      onBlur={event => {
-        const value = event.target.value;
-        if (value !== value.trim()) update(value.trim());
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-          event.currentTarget.blur();
-          onAction([{ kind: 'CLOSE' }]);
-        }
-      }}
-    />;
+    return (
+      <input
+        type="text"
+        className="filter-step-field"
+        style={style}
+        aria-label={label}
+        placeholder={label}
+        maxLength={120}
+        value={active ? String(variables[valueKey]) : ''}
+        onChange={(event) => update(event.target.value)}
+        onBlur={(event) => {
+          const value = event.target.value;
+          if (value !== value.trim()) update(value.trim());
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.currentTarget.blur();
+            onAction([{ kind: 'CLOSE' }]);
+          }
+        }}
+      />
+    );
   }
 
-  if (layer.name === "Selected choices · automatic vertical layout") {
+  if (layer.name === 'Selected choices · automatic vertical layout') {
     return <TripBrief layer={layer} variables={variables} onAction={onAction} />;
   }
 
   const countryCode = /^country-map-([A-Z]{2})$/.exec(layer.name)?.[1];
   if (countryCode) {
-    const flag = Array.from(countryCode, letter =>
-      String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65),
-    ).join('');
+    const flag = flagEmoji(countryCode);
     return (
-      <span aria-hidden="true" className="design-layer design-country-flag"
-        style={{ ...style, fontSize: layer.style.height }}>
+      <span
+        aria-hidden="true"
+        className="design-layer design-country-flag"
+        style={{ ...style, fontSize: layer.style.height }}
+      >
         {flag}
       </span>
     );
   }
   const partyControls = layer.name === 'Scrollable Travel party controls';
-  const placesSelected = layer.name === 'Scrollable Origin & destination controls' &&
+  const placesSelected =
+    layer.name === 'Scrollable Origin & destination controls' &&
     searchedPlaces(variables).length > 0;
-  const filterControls = /^Scrollable .+ controls$/.test(layer.name) &&
-    !['Scrollable Origin & destination controls', 'Scrollable Dates & duration controls'].includes(layer.name);
-  const selection = filterOption ? layer.children?.find(child => child.name.startsWith('Selected · '))?.bindings?.find(binding => binding.field === 'VISIBLE') : undefined;
+  const filterControls =
+    /^Scrollable .+ controls$/.test(layer.name) &&
+    !['Scrollable Origin & destination controls', 'Scrollable Dates & duration controls'].includes(
+      layer.name,
+    );
+  const selection = filterOption
+    ? layer.children
+        ?.find((child) => child.name.startsWith('Selected · '))
+        ?.bindings?.find((binding) => binding.field === 'VISIBLE')
+    : undefined;
   let partyField = 'Party type';
   const content = (
     <>
@@ -157,7 +185,10 @@ export const DesignLayer = memo(function DesignLayer({
           style={{ backgroundImage: `url("${layer.vector}")` }}
         />
       )}
-      {onSearch && /^Review trip(?:\s*→)?$/i.test(text ?? '') ? <span className="design-dynamic-text">Search now</span> : text !== undefined &&
+      {onSearch && /^Review trip(?:\s*→)?$/i.test(text ?? '') ? (
+        <span className="design-dynamic-text">Search now</span>
+      ) : (
+        text !== undefined &&
         (layer.lines?.length && !changed ? (
           layer.lines.map((line, index) => (
             <span
@@ -170,9 +201,13 @@ export const DesignLayer = memo(function DesignLayer({
           ))
         ) : (
           <span className="design-dynamic-text">{text}</span>
-        ))}
+        ))
+      )}
       {layer.children?.map((child, index, siblings) => {
-        if (placesSelected && !/^(Leaving from|Going to|Departure airports & region)/.test(child.name))
+        if (
+          placesSelected &&
+          !/^(Leaving from|Going to|Departure airports & region)/.test(child.name)
+        )
           return null;
         if (layer.name === 'Budget & currency · Form') {
           if (child.name === 'Scrollable Budget & currency controls') {
@@ -187,10 +222,22 @@ export const DesignLayer = memo(function DesignLayer({
           for (let next = index + 1; siblings[next]?.name.startsWith('Option · '); next++) {
             options.push(siblings[next]);
           }
-          if (options.length) return <FilterStepField key={child.key} field={child} options={options}
-            variables={variables} disabled={fieldDisabled} onAction={onAction} />;
+          if (options.length)
+            return (
+              <FilterStepField
+                key={child.key}
+                field={child}
+                options={options}
+                variables={variables}
+                disabled={fieldDisabled}
+                onAction={onAction}
+              />
+            );
         }
-        if (layer.name === 'Destination postcard · Lisbon' && child.name.startsWith('Ride a tram through Baixa')) {
+        if (
+          layer.name === 'Destination postcard · Lisbon' &&
+          child.name.startsWith('Ride a tram through Baixa')
+        ) {
           return <VisitorPostcardText key={child.key} layer={child} field="culture" />;
         }
         if (layer.name === 'Portuguese azulejo postage stamp' && child.name === 'PORTUGAL') {
@@ -217,11 +264,13 @@ export const DesignLayer = memo(function DesignLayer({
             disabled={fieldDisabled}
             filterOption={filterControls && child.name.startsWith('Option · ')}
             variables={variables}
-            onAction={onContinue && (
-              (layer.name.endsWith(' · Form') && child.name === 'Continue') ||
-              (layer.name === 'Scrollable filter steps' && child.name !== 'Origin & destination')
-            )
-              ? onContinue : onAction}
+            onAction={
+              onContinue &&
+              ((layer.name.endsWith(' · Form') && child.name === 'Continue') ||
+                (layer.name === 'Scrollable filter steps' && child.name !== 'Origin & destination'))
+                ? onContinue
+                : onAction
+            }
             onContinue={onContinue}
             onSearch={onSearch}
             searchBlocked={searchBlocked}
@@ -230,7 +279,9 @@ export const DesignLayer = memo(function DesignLayer({
         );
       })}
       {layer.name === 'Search rules · Form' && searchBlocked && (
-        <span id="trip-requirements" className="trip-requirements" role="status">{searchBlocked}</span>
+        <span id="trip-requirements" className="trip-requirements" role="status">
+          {searchBlocked}
+        </span>
       )}
     </>
   );
@@ -253,7 +304,8 @@ export const DesignLayer = memo(function DesignLayer({
           ? (event) => {
               event.stopPropagation();
               if (searchLocked) return;
-              if (searchButton) onSearch(); else onAction(click.actions);
+              if (searchButton) onSearch();
+              else onAction(click.actions);
             }
           : undefined
       }
@@ -265,7 +317,8 @@ export const DesignLayer = memo(function DesignLayer({
                 event.preventDefault();
                 event.stopPropagation();
                 if (searchLocked) return;
-                if (searchButton) onSearch(); else onAction(click.actions);
+                if (searchButton) onSearch();
+                else onAction(click.actions);
               }
             }
           : undefined

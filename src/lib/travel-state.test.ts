@@ -8,6 +8,7 @@ import {
   toggleId,
   tripNights,
 } from './travel-state';
+
 const draft = {
   title: '  Barcelona weekend  ',
   destination: 'Barcelona',
@@ -85,7 +86,7 @@ describe('workspace recovery', () => {
     (raw) => expect(restoreState(raw)).toEqual(initialState),
   );
   it('restores a versioned notebook', () => {
-    const state = { ...initialState, trips: [createTrip(draft, 'id')], theme: 'dark' };
-    expect(restoreState(JSON.stringify(state))).toEqual(state);
+    const state = { ...initialState, trips: [createTrip(draft, 'id')] };
+    expect(restoreState(JSON.stringify({ ...state, theme: 'dark' }))).toEqual(state);
   });
 });

@@ -39,10 +39,13 @@ afterEach(() => {
 });
 
 it('keeps incomplete drafts on the first filter across sidebar, mobile and review shortcuts', () => {
-  vi.stubGlobal('ResizeObserver', class {
-    observe() {}
-    disconnect() {}
-  });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   activeVariables = { ...variables, originInitialized: true, '61:156': false };
   sessionStorage.setItem(
     filterKey,
@@ -57,6 +60,59 @@ it('keeps incomplete drafts on the first filter across sidebar, mobile and revie
   expect(jump).toHaveValue('0');
   fireEvent.click(screen.getByRole('button', { name: 'Your trip brief' }));
   expect(jump).toHaveValue('0');
+});
+
+it('applies the four trip basics separately without replacing the current travel party', () => {
+  const fields = { 'Travel party': { 'Party type': ['Couple'], Adults: ['2'] } };
+  sessionStorage.setItem(
+    filterKey,
+    JSON.stringify({ scope: 'me', screen: firstForm, step: 4, fields }),
+  );
+  const tripBasics = {
+    Accommodation: { 'Stay type': ['Hotel', 'Houseboat'] },
+    Transportation: { 'Getting around': ['Bike'] },
+    'Travel party': { 'Party type': ['Family'], Children: ['2'] },
+    Activities: { 'Earliest start': ['10:45'] },
+    'Budget & currency': { Currency: ['EUR'] },
+    Shopping: { 'Store or market': ['Local markets'] },
+  };
+  render(<AccountTripSearch scope="me" dark={false} tripBasics={tripBasics} onResult={vi.fn()} />);
+  expect(screen.queryByText('Houseboat')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Apply saved trip basics' }));
+  expect(screen.getByRole('button', { name: 'Houseboat' })).toHaveAttribute('aria-pressed', 'true');
+  expect(JSON.parse(sessionStorage.getItem(filterKey)!).fields).toEqual({
+    ...fields,
+    Accommodation: tripBasics.Accommodation,
+    Transportation: tripBasics.Transportation,
+    Activities: tripBasics.Activities,
+  });
+});
+
+it('applies saved interests on request without replacing current choices or changing preferences', () => {
+  const fields = {
+    Shopping: { 'Store or market': ['Local markets'], 'Purchase budget': ['Under $25'] },
+  };
+  sessionStorage.setItem(
+    filterKey,
+    JSON.stringify({ scope: 'me', screen: firstForm, step: 7, fields }),
+  );
+  const interests = {
+    Shopping: {
+      'Store or market': ['Local markets', 'Record shops'],
+      'Purchase budget': ['Under $50'],
+    },
+  };
+  render(<AccountTripSearch scope="me" dark={false} interests={interests} onResult={vi.fn()} />);
+  const button = (name: string) => screen.getByRole('button', { name });
+  expect(screen.queryByText('Record shops')).toBeNull();
+  fireEvent.click(button('Apply saved interests'));
+  expect(button('Local markets')).toHaveAttribute('aria-pressed', 'true');
+  expect(button('Under $25')).toHaveAttribute('aria-pressed', 'true');
+  expect(button('Under $50')).toHaveAttribute('aria-pressed', 'false');
+  expect(button('Record shops')).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(button('Record shops'));
+  expect(button('Apply saved interests')).toBeEnabled();
+  expect(interests.Shopping['Store or market']).toEqual(['Local markets', 'Record shops']);
 });
 
 it('reviews the saved brief by section and navigates to the selected filter', () => {

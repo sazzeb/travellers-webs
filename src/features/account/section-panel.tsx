@@ -1,159 +1,49 @@
 'use client';
 
-import { plannerKey } from './planner-storage';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useActionState, useState, type FormEvent } from 'react';
-import { updateName } from '@/app/account/actions';
-import { PasskeyButton } from '@/features/auth/passkey-button';
-import { signOut, signOutEverywhere } from '@/app/auth/actions';
-import { Icon } from '@/components/ui/icon';
-import type { Traveler } from '@/features/auth/platform-session';
-import { savedPrefix, setTripSaved } from './saved-trips';
-import { TripItinerary } from './trip-itinerary';
-import { clearHistory } from './trip-history';
-import { clearArchives } from './trip-archive';
-import { inspiration, plannerAmount, type Planner } from './planner';
-
+import { useState, useTransition } from 'react';
+import { updateTheme } from '@/app/account/actions';
 import type { PanelProps } from './section-props';
 import { SectionLayout } from './section-layout';
+import { TripSidebar } from './trip-sidebar';
+import { SectionInfo } from './section-info';
 
-function Connections({ account }: { account: Traveler }) {
-  const failed = useSearchParams().get('error') === 'google';
+type SectionDisplayProps = PanelProps & { previewTheme: (dark: boolean) => void };
+
+function ThemeSwitch({ account, data, previewTheme }: SectionDisplayProps) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState('');
   return (
     <>
-      <h2>Connected services</h2>
-      {account.googleLinked ? (
-        <p>Google is connected.</p>
-      ) : (
-        <form method="post" action="/api/auth/google">
-          <p>Use the Google account for {account.email} within 10 minutes of signing in.</p>
-          <button type="submit" className="tw-btn">
-            Connect Google
-          </button>
-          {failed && (
-            <p role="alert">
-              Google was not connected. Sign in again and check that the email addresses match.
-            </p>
-          )}
-        </form>
-      )}
-      <Link href="/account/profile">View profile →</Link>
-    </>
-  );
-}
-
-function Profile({ account }: { account: Traveler }) {
-  const [status, action, pending] = useActionState(updateName, '');
-  return (
-    <form action={action}>
-      <h2>Personal details</h2>
-      <div className="tw-profile-summary tw-row">
-        <Icon name="user" size={32} />
-        <div>
-          <strong>{account.name}</strong>
-          <small>{account.email}</small>
-        </div>
-      </div>
-      <input type="hidden" name="owner" value={account.id} />
-      <label>
-        Display name
+      <label className="tw-check">
+        Dark theme
         <input
-          name="name"
-          autoComplete="name"
-          defaultValue={account.name}
-          maxLength={100}
-          required
+          type="checkbox"
+          role="switch"
+          checked={data.dark}
+          disabled={pending}
+          onChange={(event) => {
+            const dark = event.target.checked;
+            setError('');
+            startTransition(async () => {
+              previewTheme(dark);
+              try {
+                const result = await updateTheme(account.id, dark);
+                if (result.error) setError(result.error);
+              } catch {
+                setError('Could not save your theme. Please try again.');
+              }
+            });
+          }}
         />
       </label>
-      <label>
-        Email address
-        <input type="email" value={account.email} readOnly />
-      </label>
-      <button className="tw-btn" disabled={pending}>
-        {pending ? 'Saving…' : 'Save changes'}
-      </button>
-      <output>{status}</output>
-    </form>
-  );
-}
-
-function Trips({ trip, currentTrips: trips, account, edit, today }: PanelProps) {
-  const chosen = trip ?? inspiration;
-  return (
-    <>
-      <div className="tw-between">
-        <h2>{trip ? 'Your stay' : 'Trip inspiration'}</h2>
-        <Link className="tw-btn" href="/account/trips?tab=search">
-          Search Trip <Icon name="arrow" />
-        </Link>
-      </div>
-      {!trip && (
-        <p>
-          Save a stay from your recommendations to see it here. Here’s a sample day in Barcelona.
-        </p>
-      )}
-      {trips.length > 1 && (
-        <label>
-          Featured trip
-          <select
-            value={trip?.id}
-            onChange={(e) => {
-              edit({ featured: e.target.value });
-            }}
-          >
-            {trips.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.destination} · {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {trip ? (
-        <>
-          {trips.length === 1 && <strong>{trip.name}</strong>}
-          <Link href={'/account/trips?tab=saved&entry=' + encodeURIComponent(trip.id)}>
-            View full itinerary →
-          </Link>
-          {trip.website && /^https?:\/\//i.test(trip.website) && (
-            <a href={trip.website} target="_blank" rel="noreferrer">
-              Visit property ↗
-            </a>
-          )}
-        </>
-      ) : (
-        <TripItinerary chosen={chosen} today={today} />
-      )}
-      {trip && (
-        <button
-          className="tw-remove"
-          onClick={() => {
-            if (!confirm('Remove this saved trip from this device?')) return;
-            setTripSaved(account.id, trip, false);
-          }}
-        >
-          Remove saved trip
-        </button>
-      )}
+      {error && <p role="alert">{error}</p>}
     </>
   );
 }
 
-function Content(props: PanelProps) {
-  const { section, account, data, edit } = props;
-  const [notice, setNotice] = useState('');
-  function submit(change: (form: FormData) => Partial<Planner> | undefined) {
-    return (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      const changes = change(new FormData(event.currentTarget));
-      if (!changes) return;
-      edit(changes);
-      event.currentTarget.reset();
-      setNotice('Saved on this device.');
-    };
-  }
-  function toggle(key: 'hidden' | 'dark' | 'compact' | 'reminders', text: string) {
+function SectionContent(props: SectionDisplayProps) {
+  const { section, data, edit } = props;
+  function toggle(key: 'hidden' | 'compact' | 'reminders', text: string) {
     return (
       <label className="tw-check">
         {text}
@@ -168,129 +58,18 @@ function Content(props: PanelProps) {
   }
   switch (section) {
     case 'profile':
-      return <Profile account={account} />;
+      return null;
     case 'trips':
-      return <Trips {...props} />;
+      return <TripSidebar {...props} />;
     case 'wallet':
-      return (
-        <>
-          <h2>Budget &amp; spending</h2>
-          <p>Plan your budget in USD. These entries don’t move money or charge a card.</p>
-          <form
-            id="budget"
-            onSubmit={submit((form) => {
-              const amount = Math.round(Number(form.get('amount')) * 100);
-              if (form.get('operation') === 'expense') return { spent: data.spent + amount };
-              if (form.get('operation') === 'set') return { budget: amount };
-              if (form.get('operation') === 'spent') return { spent: amount };
-              return { budget: data.budget + amount };
-            })}
-          >
-            <label>
-              Entry
-              <select name="operation">
-                <option value="add">Increase planned budget</option>
-                <option value="expense">Record spending</option>
-                <option value="set">Set total budget</option>
-                <option value="spent">Set total spent</option>
-              </select>
-            </label>
-            <label>
-              Amount (USD)
-              <input name="amount" type="number" min="0" max="99999999" step="0.01" required />
-            </label>
-            <button className="tw-btn">Save entry</button>
-            <output>{notice}</output>
-          </form>
-        </>
-      );
     case 'friends':
-      return (
-        <>
-          <h2>Travel companions</h2>
-          <form
-            onSubmit={submit((form) => {
-              const value = String(form.get('value')).trim();
-              if (value) return { friends: [value, ...data.friends] };
-              setNotice('Enter some text first.');
-            })}
-          >
-            <label>
-              Companion name
-              <input name="value" maxLength={70} required />
-            </label>
-            <button className="tw-btn">Add companion</button>
-            <output>{notice}</output>
-          </form>
-          {data.friends.map((text, i) => (
-            <div key={i} className="tw-between tw-item">
-              <span>{text}</span>
-              <button
-                aria-label={'Remove ' + text.slice(0, 30)}
-                onClick={() => edit({ friends: data.friends.filter((_, j) => j !== i) })}
-              >
-                <Icon name="trash" />
-              </button>
-            </div>
-          ))}
-        </>
-      );
     case 'esim':
-      return (
-        <>
-          <div className="tw-between">
-            <h2>Track your plan</h2>
-            <Link href="/esim">Explore eSIMs ↗</Link>
-          </div>
-          <p>Enter the latest data allowance from your provider.</p>
-          <form
-            key={data.plan + ':' + data.data + ':' + data.left}
-            onSubmit={submit((form) => {
-              const total = Number(form.get('total')),
-                left = Number(form.get('left'));
-              if (left > total) {
-                setNotice('Remaining data cannot exceed the plan allowance.');
-                return;
-              }
-              return { plan: String(form.get('plan')).trim(), data: total, left };
-            })}
-          >
-            <label>
-              Plan name
-              <input name="plan" defaultValue={data.plan} maxLength={60} required />
-            </label>
-            <label>
-              Total data (GB)
-              <input
-                name="total"
-                type="number"
-                step=".01"
-                min=".01"
-                defaultValue={data.data || ''}
-                required
-              />
-            </label>
-            <label>
-              Remaining (GB)
-              <input
-                name="left"
-                type="number"
-                step=".01"
-                min="0"
-                defaultValue={data.left}
-                required
-              />
-            </label>
-            <button className="tw-btn">Save plan</button>
-            <output>{notice}</output>
-          </form>
-        </>
-      );
+      return null;
     case 'preferences':
       return (
         <>
           <h2>Display preferences</h2>
-          {toggle('dark', 'Dark workspace')}
+          <ThemeSwitch {...props} />
           {toggle('compact', 'Compact itinerary without thumbnails')}
         </>
       );
@@ -305,178 +84,21 @@ function Content(props: PanelProps) {
     case 'privacy':
       return <>{toggle('hidden', 'Hide wallet amounts')}</>;
     case 'connections':
-      return <Connections account={account} />;
+      return null;
     case 'security':
-      return (
-        <>
-          <h2>Account security</h2>
-          <p>Use a passkey to sign in with a trusted device.</p>
-          <PasskeyButton register />
-        </>
-      );
-    case 'help':
-      return (
-        <>
-          <h2>How can we help?</h2>
-          <details>
-            <summary>How do I save a trip?</summary>
-            <p>
-              Open Search Trip and select Save on a recommended stay. The itinerary is saved in this
-              browser under Your trips.
-            </p>
-          </details>
-          <details>
-            <summary>Can I pay with my trip wallet?</summary>
-            <p>
-              You can use your booking balance at checkout. Your planning budget and manually
-              entered expenses do not change this balance. Stripe handles payment details.
-            </p>
-          </details>
-          <details>
-            <summary>How do I change my name?</summary>
-            <Link href="/account/profile">Edit personal information →</Link>
-          </details>
-        </>
-      );
+      return null;
     default:
       return null;
   }
 }
 
-function SectionInfo({ section, account, data, trips, trip }: PanelProps) {
-  switch (section) {
-    case 'security':
-      return (
-        <>
-          <h2>Signed-in devices</h2>
-          <div>
-            <strong>This browser</strong>
-            <small>Signed in as {account.email}</small>
-          </div>
-          <form action={signOut}>
-            <button className="tw-btn">Sign out of this device</button>
-          </form>
-          <form action={signOutEverywhere}>
-            <button className="tw-remove">Sign out of all devices</button>
-          </form>
-        </>
-      );
-    case 'privacy':
-      return (
-        <>
-          <h2>Your data</h2>
-          <p>
-            On a shared device, clear local data before leaving. Scheduled activity reminders stay
-            on your account. Cancel them in <Link href="/account/notifications">Notifications</Link>
-            .
-          </p>
-          <button
-            className="tw-remove"
-            onClick={async () => {
-              if (
-                !confirm(
-                  'Clear this account’s local planner, search history and saved trips? This cannot be undone.',
-                )
-              )
-                return;
-              for (const saved of trips)
-                localStorage.removeItem(savedPrefix(account.id) + saved.id);
-              localStorage.removeItem(plannerKey(account.id));
-              clearHistory(account.id);
-              await clearArchives(account.id);
-              sessionStorage.removeItem('travelwise:trip-result');
-              location.reload();
-            }}
-          >
-            Clear local account data
-          </button>
-        </>
-      );
-    case 'wallet':
-      return (
-        <>
-          <h2>Spending summary</h2>
-          <strong>{plannerAmount(data.hidden)(data.budget - data.spent)} available</strong>
-          <Link href="/account/notifications">Payment reminders →</Link>
-        </>
-      );
-    case 'esim':
-      return (
-        <>
-          <h2>My eSIM</h2>
-          <div>
-            <strong>{data.plan || 'No plan added'}</strong>
-            {data.plan && (
-              <small>
-                {data.left} GB left of {data.data} GB
-              </small>
-            )}
-          </div>
-          <Link href="/esim">Explore data plans →</Link>
-        </>
-      );
-    case 'connections':
-      return (
-        <>
-          <h2>Connection details</h2>
-          <p>Google · {account.googleLinked ? 'Connected' : 'Not connected'}</p>
-          <Link href="/account/privacy">Review privacy →</Link>
-        </>
-      );
-    case 'profile':
-      return (
-        <>
-          <h2>Sign-in details</h2>
-          <strong>{account.email}</strong>
-          <Link href="/account/security">Account security →</Link>
-          <Link href="/account/connections">Connected services →</Link>
-        </>
-      );
-    case 'trips':
-    case 'friends':
-      return (
-        <>
-          <h2>Trip details</h2>
-          {trip ? (
-            <div>
-              <strong>{trip.destination}</strong>
-              <small>{trip.name}</small>
-            </div>
-          ) : (
-            <p>No saved trip yet.</p>
-          )}
-          {section !== 'trips' && <Link href="/account/trips">Your trips →</Link>}
-          {section !== 'friends' && (
-            <Link href="/account/friends">Travel crew · {data.friends.length} →</Link>
-          )}
-        </>
-      );
-    case 'preferences':
-    case 'notifications':
-    case 'help':
-      return (
-        <>
-          <h2>Travel settings</h2>
-          {section !== 'preferences' && (
-            <Link href="/account/preferences">Personal preferences →</Link>
-          )}
-          {section !== 'notifications' && (
-            <Link href="/account/notifications">Notifications →</Link>
-          )}
-          <Link href="/account/privacy">Privacy →</Link>
-          <Link href="/account/security">Account security →</Link>
-        </>
-      );
-  }
-}
-
-export function SectionPanel(props: PanelProps) {
+export function SectionPanel(props: SectionDisplayProps) {
   return (
     <div className="account-sections">
       <SectionLayout
         key={props.section}
         {...props}
-        content={<Content {...props} />}
+        content={<SectionContent {...props} />}
         side={<SectionInfo {...props} />}
       />
     </div>

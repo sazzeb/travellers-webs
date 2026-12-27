@@ -1,0 +1,299 @@
+.tw-workspace .account-sections .esim-account {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  .sim-header {
+    background: linear-gradient(120deg, #47237f, #6d3dc2);
+    color: white;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 26px;
+    small,
+    p,
+    h2 {
+      color: inherit;
+    }
+    small {
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    h2 {
+      font-size: clamp(22px, 3vw, 32px);
+      margin: 6px 0;
+    }
+    button {
+      background: white;
+      color: #50248f;
+    }
+  }
+  .tw-panel {
+    margin-top: 16px;
+    gap: 14px;
+  }
+  .sim-fields,
+  .sim-offer,
+  .sim-review,
+  .sim-receipt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+  }
+  .sim-fields {
+    padding: 0;
+    border: 0;
+  }
+  .sim-flag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    margin-inline-end: 0.4em;
+    font:
+      1.3em/1 'Apple Color Emoji',
+      'Segoe UI Emoji',
+      'Noto Color Emoji',
+      sans-serif;
+    vertical-align: middle;
+    pointer-events: none;
+    svg {
+      width: 100%;
+    }
+  }
+  .sim-country {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    ::selection {
+      color: var(--paper);
+      background: var(--accent);
+    }
+  }
+  .sim-country-input {
+    position: relative;
+    input {
+      padding-right: 42px;
+      caret-color: var(--accent);
+      &:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: var(--accent);
+      }
+    }
+    svg {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      pointer-events: none;
+      color: var(--accent);
+      transform: translateY(-50%) rotate(90deg);
+    }
+    input[aria-expanded='true'] + svg {
+      transform: translateY(-50%) rotate(-90deg);
+    }
+  }
+  .sim-country-menu {
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto;
+    z-index: 4;
+    padding: 5px;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px #32196220;
+    [role='listbox'] {
+      max-height: min(280px, 36dvh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-color: var(--accent) var(--tint);
+    }
+    [role='option'],
+    [role='status'] {
+      padding: 10px 12px;
+      border-radius: 9px;
+    }
+    [role='option'] {
+      cursor: pointer;
+      user-select: none;
+      &[aria-selected='true'] {
+        color: var(--paper);
+        background: var(--accent);
+      }
+    }
+  }
+  .sim-check {
+    display: flex;
+    align-items: center;
+    input {
+      accent-color: var(--accent);
+      padding: 0;
+      width: 18px;
+      height: 18px;
+    }
+  }
+  .sim-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    button {
+      border-radius: 18px;
+      padding: 7px 12px;
+      background: var(--tint);
+      color: var(--accent);
+      font-size: 13px;
+    }
+  }
+  .sim-offer,
+  .sim-review,
+  .sim-message {
+    border: 1px solid var(--line);
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .sim-message,
+  .sim-review {
+    background: var(--tint);
+  }
+  .sim-title,
+  .sim-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sim-title {
+    justify-content: space-between;
+    > div:first-child {
+      flex: 1 1 190px;
+    }
+    strong {
+      font-size: 20px;
+    }
+    small {
+      display: block;
+      margin-top: 4px;
+    }
+  }
+  .sim-price strong {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .sim-facts span {
+    padding: 5px 10px;
+    border-radius: 18px;
+    background: var(--tint);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sim-details {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    summary {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: minmax(60px, 24%) 1fr;
+      gap: 12px;
+      margin-block: 16px;
+      font-size: 14px;
+    }
+    dt {
+      font-weight: 700;
+    }
+    dd {
+      margin: 0;
+    }
+    > small {
+      display: block;
+      margin-block: 6px;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+    }
+  }
+  .sim-country-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    small {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  }
+  .sim-networks {
+    max-height: 300px;
+    overflow: auto;
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    li {
+      display: grid;
+      gap: 4px;
+      padding: 10px 0;
+      margin: 0;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+    &:empty::before {
+      content: 'No matching destinations or networks.';
+    }
+  }
+  .sim-message {
+    position: sticky;
+    top: 12px;
+    z-index: 2;
+  }
+  .sim-message[role='alert'] {
+    background: #fff0e9;
+    color: #913412;
+  }
+  .sim-receipt,
+  .sim-meter {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .tw-panel select,
+  .tw-panel input:not([type='checkbox']) {
+    width: 100%;
+    min-width: 0;
+  }
+  details > summary {
+    cursor: pointer;
+  }
+  details[open] > summary {
+    margin-bottom: 10px;
+  }
+  li {
+    margin-bottom: 12px;
+    line-height: 1.55;
+  }
+  ol {
+    padding-left: 19px;
+    list-style: decimal;
+  }
+  a {
+    color: var(--accent);
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

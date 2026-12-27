@@ -23,8 +23,11 @@ async function Entry({ path, screen, overlay }: DesignEntry) {
     <>
       {privatePage && account && <SessionBoundary scope={account.scope} />}
       <DesignPrototype
+        owner={account?.id}
+        dark={account?.dark}
         scope={account?.scope}
         travelerName={account?.name ?? null}
+        photoUrl={account?.photoUrl}
         initialScreen={screen ?? routeScreens[path] ?? '7:996'}
         initialOverlay={overlay ?? routeOverlays[path]}
       />

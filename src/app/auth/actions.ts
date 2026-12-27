@@ -72,11 +72,10 @@ export async function authenticate(_: { error: string; challenge: string }, data
     if (!verifying && !password && typeof result.challenge_id === 'string')
       return { challenge: result.challenge_id as string, error: '' };
     if (!password && mode !== 'verify') throw new Error();
-    setSession(await cookies(), result);
+    return { challenge: '', error: '', destination: setSession(await cookies(), result) };
   } catch {
     return { challenge, error: 'Sign-in service unavailable. Please try again.' };
   }
-  return { challenge: '', error: '', destination: '/account' };
 }
 
 async function endSession(everywhere: boolean) {

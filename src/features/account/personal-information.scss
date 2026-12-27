@@ -1,0 +1,121 @@
+.tw-workspace .account-sections {
+  .personal-details,
+  .linked-accounts,
+  .password-fields {
+    overflow-wrap: anywhere;
+    [role='alert'] {
+      color: #b3354b;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    form,
+    label {
+      min-width: 0;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .personal-details {
+    input[type='email'] {
+      background: var(--tint);
+      cursor: default;
+    }
+    #contact-hint {
+      margin-top: 8px;
+    }
+  }
+  .profile-picture,
+  .profile-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .profile-picture {
+    gap: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    .profile-actions {
+      margin-top: 10px;
+    }
+    .profile-portrait {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      overflow: hidden;
+      width: 88px;
+      height: 88px;
+      font-size: 28px;
+      font-weight: 750;
+      background: var(--tint);
+      color: var(--accent);
+    }
+  }
+  .linked-accounts {
+    gap: 14px;
+    .account-row {
+      padding: 0;
+      border: none;
+    }
+  }
+  .device-settings {
+    padding: 18px 0;
+    display: grid;
+    gap: 14px;
+    border-bottom: 1px solid var(--line);
+    .device-heading {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .device-heading svg {
+      color: var(--accent);
+    }
+    .device-heading span {
+      margin-left: auto;
+      background: var(--tint);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .tw-btn {
+      background: #6337b2;
+      color: white;
+    }
+    .device-recovery {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--tint);
+      overflow-wrap: anywhere;
+    }
+    .device-recovery code {
+      font-size: 15px;
+      user-select: all;
+    }
+    .profile-actions button {
+      font-size: 13px;
+    }
+  }
+  .password-fields {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    .profile-toggle {
+      color: var(--accent);
+      justify-self: start;
+    }
+  }
+  .tw-card > output {
+    display: block;
+    margin-top: 12px;
+    color: var(--accent);
+  }
+}

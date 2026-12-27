@@ -204,9 +204,8 @@
   .account-design-form {
     position: relative;
     width: 100%;
-    color: #241d29;
+    color: var(--ink);
     line-height: normal;
-    color-scheme: light;
   }
   @container (max-width:800px) {
     .account-build-grid,

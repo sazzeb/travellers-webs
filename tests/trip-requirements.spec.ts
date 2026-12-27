@@ -28,8 +28,10 @@ test('Search now requires the four trip basics even when steps are skipped', asy
   await form.locator('[data-design-name="Continue"]').click();
   await expect(page.getByText(/Select a destination country/)).toBeVisible();
   await form.locator('[data-design-name="Europe · Continent radio"]').click();
-  await page.locator('[data-design-name="Scrollable filter steps"]')
-    .getByRole('button', { name: 'Shopping', exact: true }).click();
+  await page
+    .locator('[data-design-name="Scrollable filter steps"]')
+    .getByRole('button', { name: 'Shopping', exact: true })
+    .click();
   await expect(page.getByText(/Select a destination country/)).toBeVisible();
   await form.locator('[data-design-name="Country · France"]').click();
   await form.locator('[data-design-name="Country · Italy"]').click();

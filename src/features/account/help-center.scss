@@ -1,0 +1,208 @@
+.tw-workspace.public-help {
+  display: block;
+  max-width: 1260px;
+}
+
+.tw-workspace .help-center {
+  #contact-support {
+    scroll-margin-top: 100px;
+  }
+  .tw-card {
+    p,
+    small {
+      line-height: 1.55;
+    }
+    small {
+      font-size: 13px;
+    }
+    [role='alert'] {
+      color: var(--ink);
+      border-left: 3px solid #e18b27;
+      padding-left: 10px;
+    }
+    [role='status']:not(small) {
+      color: var(--accent);
+    }
+  }
+  .help-link,
+  .help-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 36px;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+  .help-primary {
+    background: #6337b2;
+    color: white;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 12px;
+    margin-top: 16px;
+    &:enabled:hover,
+    &[href]:hover {
+      background: #51289c;
+      text-decoration: none;
+    }
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+  }
+  .help-search,
+  label :is(input, textarea, select) {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    font-weight: 400;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    padding: 11px 12px;
+    &:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+  }
+  .help-search {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 17px 0;
+    padding: 0 14px;
+    color: var(--accent);
+    input {
+      outline: none;
+      min-width: 0;
+      flex: 1;
+      color: var(--ink);
+      height: 50px;
+    }
+    button {
+      padding: 7px;
+    }
+  }
+  .help-topics {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    .account-control {
+      font-size: 13px;
+      border-radius: 20px;
+      min-height: 36px;
+      padding: 7px 12px;
+    }
+  }
+  .help-guide,
+  .help-ticket {
+    border-bottom: 1px solid var(--line);
+    summary,
+    > button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 650;
+      gap: 14px;
+      width: 100%;
+      padding: 17px 0;
+      text-align: left;
+      cursor: pointer;
+      &:hover,
+      svg {
+        color: var(--accent);
+      }
+      svg {
+        flex-shrink: 0;
+      }
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    &[open] summary {
+      color: var(--accent);
+      padding-bottom: 8px;
+      svg {
+        transform: rotate(90deg);
+      }
+    }
+    p {
+      margin: 0 0 6px;
+    }
+    .help-link {
+      margin-bottom: 10px;
+    }
+  }
+  .tw-card > .help-link {
+    margin-top: 12px;
+  }
+  form {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+    .help-primary,
+    small,
+    p {
+      margin: 0;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      textarea {
+        resize: vertical;
+        min-height: 78px;
+      }
+    }
+  }
+  .help-ticket {
+    > button {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px;
+      small {
+        grid-column: 1 / -1;
+        font-weight: 400;
+      }
+      span {
+        background: var(--tint);
+        color: var(--accent);
+        padding: 4px 9px;
+        text-transform: capitalize;
+        font-size: 12px;
+        border-radius: 20px;
+      }
+    }
+    .help-message {
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--tint);
+      p {
+        white-space: pre-wrap;
+        color: var(--ink);
+        margin: 6px 0 0;
+      }
+    }
+    .tw-between {
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .help-link {
+      margin: 0;
+    }
+  }
+  @media (max-width: 805px) {
+    .help-search input,
+    form label :is(input, textarea, select) {
+      font-size: 16px;
+    }
+  }
+}

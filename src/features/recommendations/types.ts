@@ -145,6 +145,7 @@ export type Recommendation = {
   rainy_day_idea?: string | null;
   itinerary?: ItineraryDay[];
 };
+
 function coordinates(lon?: number, lat?: number): [number, number] | undefined {
   if (
     typeof lon === 'number' &&

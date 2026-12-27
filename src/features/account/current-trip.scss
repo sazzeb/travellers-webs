@@ -220,6 +220,9 @@
     .body {
       padding: 4px 7px 3px 0;
       font-size: 14px;
+      &:first-child {
+        grid-column: 1 / -1;
+      }
     }
     .row {
       display: flex;

@@ -31,7 +31,6 @@ export function TravelProvider({ children, owner }: { children: ReactNode; owner
   }, [storageKey]);
   useEffect(() => {
     if (!ready) return;
-    document.documentElement.dataset.theme = state.theme;
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {

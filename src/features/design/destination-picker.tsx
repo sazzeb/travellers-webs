@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DestinationIcon, type PlaceSymbol } from './destination-icon';
 import { selectedCities, type SelectedCity } from './destination-selection';
 import type { DesignVariables } from './types';
+
 import './destination-picker.scss';
 
 type Place = { name: string; symbol?: PlaceSymbol };
@@ -52,7 +53,11 @@ export function DestinationPicker({
   useEffect(() => {
     const controller = new AbortController();
     const directory = guest ? 'destinations' : 'trips/search';
-    const url = '/api/platform/api/v1/' + directory + '/locations?country=' + encodeURIComponent(country.code);
+    const url =
+      '/api/platform/api/v1/' +
+      directory +
+      '/locations?country=' +
+      encodeURIComponent(country.code);
     fetch(url, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Location lookup failed');

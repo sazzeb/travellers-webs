@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react';
 
 const paths: Record<string, string> = {
-  radar: 'M19 5a10 10 0 0 0-13-1M3 8a10 10 0 1 0 18 0M16 8a6 6 0 1 0 2 4M12 12l8-8M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  radar:
+    'M19 5a10 10 0 0 0-13-1M3 8a10 10 0 1 0 18 0M16 8a6 6 0 1 0 2 4M12 12l8-8M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   expand: 'M15 3h6v6m-6 0 6-6M9 21H3v-6m6 0-6 6',
   shrink: 'M21 9h-6V3m0 6 6-6M3 15h6v6m0-6-6 6',
-  train: 'M5 15V6q0-4 7-4t7 4v9q0 3-3 3H8q-3 0-3-3ZM5 11h14M12 2v9M8 15h.01M16 15h.01M9 18l-4 4m10-4 4 4',
+  train:
+    'M5 15V6q0-4 7-4t7 4v9q0 3-3 3H8q-3 0-3-3ZM5 11h14M12 2v9M8 15h.01M16 15h.01M9 18l-4 4m10-4 4 4',
   landmark: 'M2 8l10-5 10 5H2ZM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20',
   bike: 'M5 14a4 4 0 1 0 0 8 4 4 0 1 0 0-8m14 0a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 18v-5l-4-2 4-5 3 4h4M16 2a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   utensils: 'M3 2v6a4 4 0 0 0 8 0V2M7 2v20M20 2q-5 2-5 12h5m0 8V2',
@@ -13,7 +15,8 @@ const paths: Record<string, string> = {
   access: 'M12 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3 8l9 2 9-2M12 10v4l-5 8m5-8 5 8',
   plane: 'm3 6 2-1 7 3 6-6a2.1 2.1 0 0 1 3 3l-6 6 3 8-2 2-5-7-4 4v3l-1 1-2-4-4-2 1-1h3l4-4Z',
   suitcase: 'M5 6h14q2 0 2 2v11q0 2-2 2H5q-2 0-2-2V8q0-2 2-2ZM9 6V3h6v3M8 6v15m8-15v15',
-  friends: 'M13 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 4a3.5 3.5 0 0 1 0 7m2 4q4 1 4 6',
+  friends:
+    'M13 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 4a3.5 3.5 0 0 1 0 7m2 4q4 1 4 6',
   phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 19h2',
   prefs: 'M3 5h4m0-2v4m0-2h14M3 12h13m0-2v4m0-2h5M3 19h7m0-2v4m0-2h11',
   bell: 'M4 17q2-2 2-7a6 6 0 1 1 12 0q0 5 2 7ZM10 21q2 2 4 0',
@@ -55,6 +58,7 @@ const paths: Record<string, string> = {
   wifi: 'M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0M12 20h.01',
   trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
 };
+
 export function Icon({
   name,
   size = 20,

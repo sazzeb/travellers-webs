@@ -20,7 +20,7 @@ export function TripItinerary({ chosen, today }: { chosen: SavedTrip; today: str
       )}
       {chosen.days.length > 1 && (
         <div className="tw-days">
-          {chosen.days.map((d, i) => (
+          {chosen.days.map((_, i) => (
             <button aria-pressed={index === i} key={i} onClick={() => select(i)}>
               Day {i + 1}
             </button>

@@ -5,11 +5,12 @@ import { useContext, useEffect, useState, useRef, type ReactNode } from 'react';
 import { TravelerId } from './traveler-id';
 import { savedTrip, setTripSaved, useSavedTrips } from '@/features/account/saved-trips';
 import { singleStay } from '@/features/account/trip-archive';
-import { AccommodationDetails, roomCards, RoomRateLink } from './accommodation-details';
+import { AccommodationDetails } from './accommodation-details';
+import { roomCards, RoomRateLink } from './room-rates';
 import { AccommodationPhoto } from './accommodation-photo';
-import { NearbyStays, type NearbyOptions } from './nearby-stays';
+import { NearbyStays } from './nearby-stays';
+import { type NearbyOptions } from './use-nearby-stays';
 import { locationOf, type Recommendation } from './types';
-
 import { Icon } from '@/components/ui/icon';
 
 export function AccommodationStay({

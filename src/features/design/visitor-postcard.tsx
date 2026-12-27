@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import type { DesignLayer } from './types';
-
 import { lookupVisitor, noLocation, type Postcard } from './visitor-conditions';
 
 const refreshInterval = 15 * 60_000;

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useVisitorPostcard } from '@/features/design/visitor-postcard';
+
 import './account-footer.scss';
 
 const lisbon = {

@@ -1,6 +1,6 @@
 import type { PublishedRoom } from './types';
 
-export type Stay = {
+export type NearbyStay = {
   id: string;
   name: string;
   city: string;
@@ -20,23 +20,24 @@ export type Stay = {
   source: string;
   attribution: string;
 };
-export type Results = {
+export type NearbyResults = {
   radius: number;
   nights: number;
   travelers: number;
   rooms: number;
   start?: string;
   end?: string;
-  stays: Stay[];
+  stays: NearbyStay[];
 };
 
 export const miles = (n: number) => n + (n === 1 ? ' mile' : ' miles');
-export const quoted = (s: Stay) => s.basis === 'dated supplier quote';
-export const expired = (s: Stay) => quoted(s) && !(Date.parse(s.expires_at ?? '') > Date.now());
+export const quoted = (s: NearbyStay) => s.basis === 'dated supplier quote';
+export const expired = (s: NearbyStay) =>
+  quoted(s) && !(Date.parse(s.expires_at ?? '') > Date.now());
 // Older nearby responses included a numeric trip allowance even without a property rate.
-export const propertyTotal = (s: Stay) =>
+export const propertyTotal = (s: NearbyStay) =>
   (quoted(s) || s.basis === 'published guide estimate') && !expired(s) ? s.total : null;
-export const distance = (s: Stay) =>
+export const distance = (s: NearbyStay) =>
   s.miles < 0.05 ? '< 0.1 miles' : miles(Number(s.miles.toFixed(1)));
 
 export function stayDate(value?: string) {

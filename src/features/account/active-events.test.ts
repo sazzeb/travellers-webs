@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Recommendation } from '../recommendations/types';
-import { activeEvents, tripHasEnded, tripTiming } from './active-events';
+import { activeEvents, tripStatus, tripTiming } from './active-events';
 
 const theatre = { start: '17:48', end: '18:28', place: { name: 'Heights Theatre', id: 'theatre' } };
 const dinner = { label: 'Dinner', start: '19:02', end: '20:02', place: { name: 'El Tiempo' } };
@@ -29,11 +29,11 @@ describe('Houston trip events', () => {
       itinerary: [{ day: 1, date: '2027-01-01', stops: [{ start: '23:00', end: '00:30 (+1d)' }] }],
     });
     const ended = (time: string) =>
-      tripHasEnded('2027-01-01', timing, new Date('2027-01-02T' + time + 'Z'));
+      tripStatus('2027-01-01', timing, new Date('2027-01-02T' + time + 'Z')).ended;
     expect(ended('05:59')).toBe(false);
     expect(ended('06:30')).toBe(false);
     expect(ended('06:31')).toBe(true);
-    expect(tripHasEnded('', timing, new Date('2027-02-01'))).toBe(false);
+    expect(tripStatus('', timing, new Date('2027-02-01')).ended).toBe(false);
   });
   it.each([
     ['2026-12-25T23:00', 1, ['Heights Theatre', 'El Tiempo']],

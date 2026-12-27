@@ -76,6 +76,9 @@ export function ExplorerFrame({
         onLoad={(event) => {
           const target = event.currentTarget.contentDocument?.body;
           if (!target?.classList.contains('web')) return setFailed(true);
+          // CSS variables don't cross the Explorer's document boundary.
+          target.dataset.theme =
+            event.currentTarget.closest<HTMLElement>('[data-theme]')?.dataset.theme ?? 'light';
           target.classList.toggle('account-explorer', embedded);
           // Keep section changes out of the browser history and inside the frame.
           target.onclick = (e) => {

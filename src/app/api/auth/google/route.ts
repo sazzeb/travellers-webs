@@ -115,8 +115,7 @@ async function google(request: Request, linkScope?: string) {
       return NextResponse.redirect(new URL('/auth?error=link', url));
     if (!verified.ok) throw new Error();
     const session = await verified.json();
-    setSession(jar, session);
-    return NextResponse.redirect(new URL('/account', url));
+    return NextResponse.redirect(new URL(setSession(jar, session), url));
   } catch {
     if (linkScope)
       return NextResponse.redirect(new URL('/account/connections?error=google', url), 303);

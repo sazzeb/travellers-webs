@@ -67,6 +67,7 @@
     > div {
       flex: 1;
       min-width: 95px;
+      overflow-wrap: anywhere;
     }
     > span {
       display: grid;
@@ -207,6 +208,11 @@
     }
     .tw-panel {
       margin-top: 18px;
+      overflow-wrap: anywhere;
+      select {
+        min-width: 0;
+        max-width: 100%;
+      }
     }
     .tw-panel > h2:first-child,
     .tw-panel form > h2:first-of-type {

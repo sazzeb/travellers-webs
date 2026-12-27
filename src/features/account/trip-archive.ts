@@ -10,6 +10,7 @@ const key = (user: string, collection: Collection, id: string) =>
 
 // Complete itineraries and galleries are too large for the synchronous list store.
 let database: Promise<IDBDatabase> | undefined;
+
 function openDatabase() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('travelwise-trip-details', 1);

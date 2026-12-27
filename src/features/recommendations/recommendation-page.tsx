@@ -5,7 +5,7 @@ import { type Recommendation, type FlightLeg, type Route } from './types';
 import { Icon } from '@/components/ui/icon';
 import { TripComparison } from './trip-comparison';
 import { AccommodationStay } from './accommodation-stay';
-import type { NearbyOptions } from './nearby-stays';
+import type { NearbyOptions } from './use-nearby-stays';
 import { DailyItinerary } from './daily-itinerary';
 import { BookingScope } from '../booking/checkout';
 
@@ -28,6 +28,7 @@ function Leg({ leg, label }: { leg: FlightLeg; label: string }) {
     </div>
   );
 }
+
 function Flight({ route, destination }: { route?: Route; destination: string }) {
   const offer = route?.flight_offer;
   const estimated = route?.mode?.toLowerCase().includes('flight') || route?.mode === 'fly';

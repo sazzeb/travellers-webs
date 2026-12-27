@@ -569,7 +569,8 @@
       margin: 5px 0;
     }
   }
-  .rec-interests, .stay-sections {
+  .rec-interests,
+  .stay-sections {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -592,7 +593,9 @@
     a {
       font-weight: 750;
       text-decoration: none;
-      &:hover { text-decoration: underline; }
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
   .rec-transport {

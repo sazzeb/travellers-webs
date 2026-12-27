@@ -16,6 +16,7 @@ const validTrip = {
     selections: { ACCOMMODATION: { 'Stay type': ['Hotel'] } },
   },
 };
+
 function searchRequest(method: 'GET' | 'POST', payload: unknown = validTrip) {
   const path = ['api', 'v1', 'trips', 'search'];
   if (method === 'GET') path.push('options');
@@ -54,7 +55,9 @@ it('forwards only a valid place prefix and offset without credentials', async ()
   const url = origin + '/api/platform/' + path.join('/');
   const context = { params: Promise.resolve({ path }) };
   expect((await GET(new Request(url + '?q=H'), context)).status).toBe(400);
-  expect((await GET(new Request(url + '?q=Hou&offset=20&extra=private'), context)).status).toBe(200);
+  expect((await GET(new Request(url + '?q=Hou&offset=20&extra=private'), context)).status).toBe(
+    200,
+  );
   expect(upstream).toHaveBeenCalledTimes(1);
   const [target, init] = upstream.mock.calls[0];
   expect(target.search).toBe('?q=Hou&offset=20');

@@ -36,6 +36,7 @@ export async function reminders<T = ReminderStatus>(path = '', body?: unknown): 
 }
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 220);
+
 export function reminderPlan(stay: Recommendation, channels: Channels) {
   const zone = destinationZone(stay);
   if (!zone)
@@ -80,6 +81,7 @@ export function reminderPlan(stay: Recommendation, channels: Channels) {
 
 const marker = (user: string, trip: string) =>
   'travelwise:reminder:' + encodeURIComponent(user) + ':' + trip;
+
 export function rememberSchedule(user: string, trip: string, enabled: boolean) {
   try {
     if (enabled) localStorage.setItem(marker(user, trip), '1');

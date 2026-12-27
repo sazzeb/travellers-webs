@@ -11,7 +11,7 @@ import {
 } from '../recommendations/types';
 import type { TripResult } from '../recommendations/search-result';
 
-export type Item = {
+export type BookingItem = {
   kind: 'stay' | 'activity' | 'event' | 'dining';
   name: string;
   day: string;
@@ -23,9 +23,9 @@ export type Item = {
   place: string;
   cents: number | null;
 };
-type Mode = 'off' | 'demo' | 'test' | 'live';
-export type Order = {
-  kind: 'fund' | 'card' | 'booking';
+type Mode = 'off' | 'test' | 'live';
+export type BookingOrder = {
+  kind: 'fund' | 'card' | 'booking' | 'esim';
   id: string;
   trip?: string;
   status:
@@ -40,18 +40,29 @@ export type Order = {
   amount: number;
   reversed_cents?: number;
   created: string;
-  items: Item[];
+  expires: string;
+  items: BookingItem[];
   reference?: string;
   method?: string;
   url?: string;
 };
-export type History = { mode: Mode; balance: number; orders: Order[] };
-export type Quote = Order & Omit<History, 'orders'> & { expires: string };
-export const usd = (cents: number) =>
+export type BookingHistory = {
+  mode: Mode;
+  balance: number;
+  funded: number;
+  reserved: number;
+  allocated?: number;
+  orders: BookingOrder[];
+};
+export type BookingQuote = BookingOrder & Pick<BookingHistory, 'mode' | 'balance'>;
+export const inHoldingCart = (order: BookingOrder) =>
+  order.kind === 'fund' && ['quoted', 'checkout', 'processing'].includes(order.status);
+export const formatUsd = (cents: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
-export const itemId = (i: Item) => JSON.stringify([i.kind, i.place, i.day, i.start, i.until]);
+export const bookingItemId = (i: BookingItem) =>
+  JSON.stringify([i.kind, i.place, i.day, i.start, i.until]);
 
-export async function bookings<T = History>(path = '', data?: unknown): Promise<T> {
+export async function bookings<T = BookingHistory>(path = '', data?: unknown): Promise<T> {
   const res = await fetch('/api/platform/api/v1/trips/bookings' + path, {
     cache: 'no-store',
     method: data ? 'POST' : 'GET',
@@ -74,7 +85,7 @@ export async function bookings<T = History>(path = '', data?: unknown): Promise<
 const cents = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 100) : 0;
 
-export function visitItem(stop: Visit, day: string, guests: number): Item | undefined {
+export function createVisitItem(stop: Visit, day: string, guests: number): BookingItem | undefined {
   const p = stop.place;
   if (!p?.id || p.kind === 'buy') return;
   const total =
@@ -103,7 +114,7 @@ export function visitItem(stop: Visit, day: string, guests: number): Item | unde
   };
 }
 
-export function bookable(stay: Recommendation, now = new Date(), room?: PublishedRoom) {
+export function getBookableItems(stay: Recommendation, now = new Date(), room?: PublishedRoom) {
   const days = stay.itinerary ?? [];
   const start = days[0]?.date,
     end = days.findLast((d) => d.date)?.date;
@@ -116,7 +127,7 @@ export function bookable(stay: Recommendation, now = new Date(), room?: Publishe
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(now);
-  const items = new Map<string, Item>();
+  const items = new Map<string, BookingItem>();
   const quote = stay.accommodation?.quote;
   const units = stay.costs?.rooms || 1;
   const roomRate = room?.rate;
@@ -142,7 +153,7 @@ export function bookable(stay: Recommendation, now = new Date(), room?: Publishe
     stay.accommodation &&
     (cents(rate) > 0 || pricedRoom)
   ) {
-    const item: Item = {
+    const item: BookingItem = {
       kind: 'stay',
       place: stay.id,
       name: stay.accommodation.name,
@@ -153,30 +164,31 @@ export function bookable(stay: Recommendation, now = new Date(), room?: Publishe
       room: pricedRoom ? room?.name : undefined,
       cents: cents(rate) || null,
     };
-    items.set(itemId(item), item);
+    items.set(bookingItemId(item), item);
   }
   for (const day of days) {
     if (!day.date || day.date < today) continue;
     for (const { stop } of visits(day)) {
-      const item = visitItem(stop, day.date, guests);
+      const item = createVisitItem(stop, day.date, guests);
       if (
         !item ||
         (day.date === today && item.start && item.start.length === 5 && item.start <= clock)
       )
         continue;
-      items.set(itemId(item), item);
+      items.set(bookingItemId(item), item);
     }
   }
   return [...items.values()];
 }
 
 const prefix = (user: string) => 'travelwise:pending-booking:' + encodeURIComponent(user) + ':';
-export async function stageBooking(user: string, order: Order, result: TripResult) {
+
+export async function stageBooking(user: string, order: BookingOrder, result: TripResult) {
   await writeArchive(user, 'pending', order.id, result);
   localStorage.setItem(prefix(user) + order.id, String(Date.now()));
 }
 
-export async function syncSaved(user: string, orders: Order[]) {
+export async function syncSaved(user: string, orders: BookingOrder[]) {
   const marker = prefix(user);
   for (const key of Object.keys(localStorage).filter((key) => key.startsWith(marker))) {
     const id = key.slice(marker.length);

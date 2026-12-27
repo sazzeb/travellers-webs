@@ -1,0 +1,109 @@
+.tw-workspace .account-sections {
+  .trip-invite {
+    padding-block: 16px;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    .tw-between {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .status {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 700;
+      background: var(--tint);
+      color: var(--accent);
+      text-transform: capitalize;
+      &.approved {
+        background: #d7f9ea;
+        color: #126347;
+      }
+      &.rejected,
+      &.revoked {
+        background: #ffedec;
+        color: #93272c;
+      }
+      &.pending {
+        background: #fff4d7;
+        color: #805217;
+      }
+    }
+    details {
+      margin-block: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+  }
+  .invite-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    &.filters {
+      margin: 16px 0;
+      button {
+        border-radius: 18px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        font-size: 13px;
+        text-transform: capitalize;
+        &[aria-pressed='true'] {
+          background: var(--accent);
+          color: white;
+        }
+      }
+    }
+  }
+  .tw-panel .trip-access,
+  .shared-trip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    fieldset,
+    section {
+      border: 1px solid var(--line);
+      padding: 12px;
+      border-radius: 14px;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    legend {
+      font-size: 13px;
+      font-weight: 700;
+      padding-inline: 5px;
+    }
+    fieldset label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+      margin: 0;
+      cursor: pointer;
+      input[type='checkbox'] {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        margin: 0;
+        accent-color: var(--accent);
+        appearance: auto;
+      }
+    }
+    select {
+      min-width: 0;
+      width: 100%;
+      text-overflow: ellipsis;
+    }
+    form,
+    label {
+      min-width: 0;
+    }
+  }
+}

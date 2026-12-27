@@ -11,7 +11,6 @@ import {
 export const STORAGE_KEY = 'travelwise.workspace.v1';
 export const initialState: TravelState = {
   version: 1,
-  theme: 'light',
   profile: null,
   savedIds: [],
   trips: [],
@@ -50,7 +49,6 @@ export function restoreState(raw: string | null): TravelState {
       return initialState;
     return {
       version: 1,
-      theme: value.theme === 'dark' ? 'dark' : 'light',
       profile: isProfile(value.profile) ? value.profile : null,
       trips: value.trips.filter(isTrip),
       savedIds: isStringArray(value.savedIds) ? [...new Set(value.savedIds)] : [],

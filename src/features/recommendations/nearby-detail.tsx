@@ -2,18 +2,19 @@ import { usePhotoFallback } from './use-photo-fallback';
 import { useQuoteExpired } from './use-quote-expired';
 import { useState, type ReactNode } from 'react';
 import {
-  type Stay,
-  type Results,
+  type NearbyStay,
+  type NearbyResults,
   quoted,
   distance,
   stayDate,
   propertyTotal,
 } from './nearby-listing';
-import { roomPrice } from './accommodation-details';
+import { roomPrice } from './room-rates';
 import { usd } from '@/lib/currency';
 import { Icon } from '@/components/ui/icon';
 import type { Recommendation } from './types';
-export function Photo({ stay, gallery = false }: { stay: Stay; gallery?: boolean }) {
+
+export function Photo({ stay, gallery = false }: { stay: NearbyStay; gallery?: boolean }) {
   const [index, setIndex] = useState(0);
   const { available, reject } = usePhotoFallback();
   const photos = stay.photos.filter(available);
@@ -70,9 +71,9 @@ export function StayDetail({
   busy,
   choose,
 }: {
-  stay: Stay;
+  stay: NearbyStay;
   original: Recommendation;
-  results: Results;
+  results: NearbyResults;
   length: string;
   party: string;
   heart: ReactNode;

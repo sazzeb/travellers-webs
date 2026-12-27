@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { empty, type Planner, type Section } from './planner';
 import { useSavedTrips, type SavedTrip } from './saved-trips';
-import { tripHasEnded, tripTiming } from './active-events';
+import { tripStatus, tripTiming } from './active-events';
 import { restoreArchive } from './trip-archive';
 import { plannerKey, restorePlanner } from './planner-storage';
 
@@ -82,18 +82,21 @@ export function usePlanner(userId: string, section: Section) {
   }
   const currentTrips: SavedTrip[] = [];
   const pastTrips: SavedTrip[] = [];
+  const localDates = new Map<SavedTrip, string>();
   for (const item of trips) {
-    const ended = now && tripHasEnded(item.days.at(-1)?.date, item.timing ?? legacy.get(item), now);
-    (ended ? pastTrips : currentTrips).push(item);
+    const status = now && tripStatus(item.days.at(-1)?.date, item.timing ?? legacy.get(item), now);
+    localDates.set(item, status?.date ?? today);
+    (status?.ended ? pastTrips : currentTrips).push(item);
   }
   pastTrips.sort((a, b) => b.days.at(-1)!.date.localeCompare(a.days.at(-1)!.date));
   const trip =
     currentTrips.find((t) => t.id === data.featured) ??
-    currentTrips.find((t) => t.days.some((d) => d.date === today)) ??
+    currentTrips.find((t) => t.days.some((d) => d.date === localDates.get(t))) ??
     currentTrips
-      .filter((t) => t.days[0]?.date > today)
+      .filter((t) => t.days[0]?.date > localDates.get(t)!)
       .sort((a, b) => a.days[0].date.localeCompare(b.days[0].date))[0] ??
     currentTrips[0];
 
-  return { data, trips, currentTrips, pastTrips, trip, now, today, message, edit };
+  const tripDate = localDates.get(trip) ?? today;
+  return { data, trips, currentTrips, pastTrips, trip, tripDate, now, today, message, edit };
 }

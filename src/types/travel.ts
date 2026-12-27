@@ -52,7 +52,6 @@ export interface TravelerProfile {
 
 export interface TravelState {
   version: 1;
-  theme: 'light' | 'dark';
   profile: TravelerProfile | null;
   savedIds: string[];
   trips: Trip[];

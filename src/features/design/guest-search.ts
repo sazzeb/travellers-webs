@@ -1,4 +1,9 @@
-import { findBrief, searchBlockReason, selectedGroups, type TripFields } from './trip-brief';
+import {
+  findBrief,
+  searchBlockReason,
+  selectedGroups,
+  type TripFields,
+} from './trip-filter-selection';
 import type { DesignLayer, DesignVariables } from './types';
 import steps from '../account/trip-filters.json';
 

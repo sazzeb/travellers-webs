@@ -31,13 +31,21 @@ test('original header navigation follows its Figma target and browser back works
 
 test('guest Search Trip accepts typed destinations and region details', async ({ page }) => {
   const queries: string[] = [];
-  await page.route('**/api/v1/destinations/suggestions?*', route => {
+  await page.route('**/api/v1/destinations/suggestions?*', (route) => {
     const q = new URL(route.request().url()).searchParams.get('q')!;
     queries.push(q);
-    const places = q === 'Ho' ? [
-      { code: 'US', region: 'Texas', city: 'Houston', label: 'Houston, TX (USA)' },
-      { code: 'CA', region: 'British Columbia', city: 'Houston', label: 'Houston, British Columbia (CAN)' },
-    ] : [{ code: 'CA', region: 'Ontario', city: '', label: 'Ontario (CAN)' }];
+    const places =
+      q === 'Ho'
+        ? [
+            { code: 'US', region: 'Texas', city: 'Houston', label: 'Houston, TX (USA)' },
+            {
+              code: 'CA',
+              region: 'British Columbia',
+              city: 'Houston',
+              label: 'Houston, British Columbia (CAN)',
+            },
+          ]
+        : [{ code: 'CA', region: 'Ontario', city: '', label: 'Ontario (CAN)' }];
     return route.fulfill({ json: { places, more: false } });
   });
   await page.goto('/search');
@@ -195,7 +203,7 @@ test('public screens and archived account prototypes remain reviewable', async (
   page.on('pageerror', (error) => errors.push(error.message));
   for (const [path, id] of Object.entries(routeScreens)) {
     const review =
-      path.startsWith('/account') || path === '/saved'
+      path.startsWith('/account') || path === '/saved' || path === '/esim'
         ? '/prototype?review=1&screen=' + encodeURIComponent(id)
         : path + '?review=1';
     await page.goto(review);

@@ -1,24 +1,33 @@
 import type { PanelProps } from './section-props';
-import { PaymentPanel } from '../booking/payment-panel';
-import { Box, Row, Pair, Options, dialog } from './section-controls';
+import { useBudget } from '../booking/wallet-context';
+import { WalletPayments } from '../booking/payment-panel';
+import {
+  SectionCard,
+  SettingsRow,
+  SectionColumns,
+  SettingsOptions,
+  createSettingsDialog,
+} from './section-controls';
 import { useState, type ReactNode } from 'react';
 import { plannerAmount } from './planner';
+
 const categories = ['Food', 'Transport', 'Activities', 'Other'];
+
 export function WalletSection({
   account,
   data,
   edit,
   today,
   children,
-  panel,
   goalEditor,
-}: PanelProps & { panel: ReactNode; goalEditor: ReactNode }) {
+}: PanelProps & { goalEditor: ReactNode }) {
   const [wallet, setWallet] = useState('Spending');
   const [filter, setFilter] = useState('All');
   const prefs = data.preferences;
   const amount = plannerAmount(data.hidden);
+  const budget = useBudget(data.spent);
   const record = (bill: boolean) =>
-    dialog(
+    createSettingsDialog(
       bill ? '+ Bill' : '+ Expense',
       bill ? 'Add bill' : 'Add expense',
       <form
@@ -68,29 +77,38 @@ export function WalletSection({
   const list = data.expenses.filter((x) => filter === 'All' || x.category === filter);
   return (
     <>
-      <Options
+      <SettingsOptions
         labels={['Spending', 'Bills', 'Savings goals']}
         selected={[wallet]}
         choose={setWallet}
       />
-      <Pair
+      <SectionColumns
         left={
           <>
             {children}
             {wallet === 'Spending' ? (
-              <Box title="Transactions" action={record(false)}>
-                <Options labels={['All', ...categories]} selected={[filter]} choose={setFilter} />
+              <SectionCard title="Transactions" action={record(false)}>
+                <SettingsOptions
+                  labels={['All', ...categories]}
+                  selected={[filter]}
+                  choose={setFilter}
+                />
                 {list.map((x, i) => (
-                  <Row key={i} title={x.name} info={x.date + ' · ' + x.category} icon="wallet">
+                  <SettingsRow
+                    key={i}
+                    title={x.name}
+                    info={x.date + ' · ' + x.category}
+                    icon="wallet"
+                  >
                     {amount(x.amount)}
-                  </Row>
+                  </SettingsRow>
                 ))}
                 {!list.length && <p>No expenses in this category.</p>}
-              </Box>
+              </SectionCard>
             ) : wallet === 'Bills' ? (
-              <Box title="Upcoming bills" action={record(true)}>
+              <SectionCard title="Upcoming bills" action={record(true)}>
                 {data.bills.map((x, i) => (
-                  <Row key={i} title={x.name} info={x.date + ' · ' + amount(x.amount)}>
+                  <SettingsRow key={i} title={x.name} info={x.date + ' · ' + amount(x.amount)}>
                     <button
                       className="account-control"
                       onClick={() =>
@@ -103,25 +121,24 @@ export function WalletSection({
                     >
                       Mark paid
                     </button>
-                  </Row>
+                  </SettingsRow>
                 ))}
                 {!data.bills.length && <p>All caught up.</p>}
-              </Box>
+              </SectionCard>
             ) : (
-              <Box title="Next trip fund" action={goalEditor}>
+              <SectionCard title="Next trip fund" action={goalEditor}>
                 <p>
-                  {amount(Math.max(0, data.budget - data.spent))} of{' '}
+                  {budget ? amount(Math.max(0, budget.remaining)) : '—'} of{' '}
                   {amount(Number(prefs['Savings goal (USD)'] || 0) * 100)}
                 </p>
-              </Box>
+              </SectionCard>
             )}
-            {panel}
           </>
         }
         right={
           <>
-            <PaymentPanel wallet user={account.id} hidden={data.hidden} />
-            <Box title="Spending by category">
+            <WalletPayments user={account.id} hidden={data.hidden} />
+            <SectionCard title="Spending by category">
               {categories.map((c) => {
                 const total = data.expenses
                   .filter((x) => x.category === c)
@@ -136,7 +153,7 @@ export function WalletSection({
                   </div>
                 );
               })}
-            </Box>
+            </SectionCard>
           </>
         }
       />

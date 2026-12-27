@@ -1,4 +1,9 @@
-import { findBrief, searchBlockReason, selectedGroups, type TripFields } from './trip-brief';
+import {
+  findBrief,
+  searchBlockReason,
+  selectedGroups,
+  type TripFields,
+} from './trip-filter-selection';
 import { missingTripBasics } from './trip-requirements';
 import { searchedPlaces, selectedCities } from './destination-selection';
 import { ageField, childAges } from './travel-party';
@@ -48,8 +53,10 @@ export function searchRequest(
       }
       for (const choice of group.choices) {
         const label = choice.label.trim();
-        const time = key === 'ACTIVITY_TIMES' && ['Earliest start', 'Latest start'].includes(field)
-          && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(label);
+        const time =
+          key === 'ACTIVITY_TIMES' &&
+          ['Earliest start', 'Latest start'].includes(field) &&
+          /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(label);
         if (time || options.filters[key]?.[field]?.includes(label)) {
           ((selections[key] ??= {})[field] ??= []).push(label);
         } else {
@@ -89,7 +96,10 @@ export function searchRequest(
     (c) => c.name.toLowerCase() === destination?.toLowerCase(),
   );
   if (country) countries.add(country.code);
-  if (options.countries.length && [...countries].some(code => !options.countries.some(c => c.code === code)))
+  if (
+    options.countries.length &&
+    [...countries].some((code) => !options.countries.some((c) => c.code === code))
+  )
     throw new Error('Check Origin & destination. Select a country available in the trip planner.');
   // The design groups some territories differently from the planner's GeoNames catalog.
   // Explicit country selections take precedence over the currently open continent.
@@ -133,12 +143,18 @@ export function searchRequest(
   const children = count('Children') ?? 0;
   const suppliedAges = ages?.length ? ages : undefined;
   if (suppliedAges) fields.delete(ageField);
-  const scoped = !searchedDestinations.length && countries.size === 1 && countries.has(String(vars.destinationCountry));
+  const scoped =
+    !searchedDestinations.length &&
+    countries.size === 1 &&
+    countries.has(String(vars.destinationCountry));
   const cities = scoped ? selectedCities(vars).map((item) => item.name) : [];
-  const city = searchedDestinations.length ? undefined : take('Region, city or neighborhood') ?? (country ? undefined : destination);
+  const city = searchedDestinations.length
+    ? undefined
+    : (take('Region, city or neighborhood') ?? (country ? undefined : destination));
   const builder = {
     destination_choices: searchedDestinations.length
-      ? searchedDestinations.map(({ code, region, city }) => ({ code, region, city })) : undefined,
+      ? searchedDestinations.map(({ code, region, city }) => ({ code, region, city }))
+      : undefined,
     departure_from: iata || origin,
     regions: scoped && vars.destinationRegion ? [String(vars.destinationRegion)] : undefined,
     city: cities.length > 1 ? undefined : (cities[0] ?? city),
@@ -158,7 +174,11 @@ export function searchRequest(
     exact_matches_only: true,
     additional_preferences: Object.fromEntries(fields),
   };
-  return { builder, constraints: suppliedAges ? { child_ages: suppliedAges } : undefined, limit: 10 };
+  return {
+    builder,
+    constraints: suppliedAges ? { child_ages: suppliedAges } : undefined,
+    limit: 10,
+  };
 }
 
 async function read(response: Response) {

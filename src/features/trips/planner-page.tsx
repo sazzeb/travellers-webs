@@ -5,6 +5,7 @@ import { PageHeading } from '@/components/ui/primitives';
 import { TripDialog } from '@/components/travel/trip-dialog';
 import { destinations, guides } from '@/data/catalog';
 import { Icon } from '@/components/ui/icon';
+
 export function PlannerPage() {
   const [city, setCity] = useState('Barcelona');
   const [pace, setPace] = useState('Unhurried');

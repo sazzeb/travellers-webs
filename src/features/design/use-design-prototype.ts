@@ -3,15 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolveActions } from './expressions';
 import { linkNextFilterStep } from './filter-navigation';
-import { findBrief, locationStep, selectedGroups, singleCountry } from './trip-brief';
+import { themedFrame } from './route-screens';
+import { findBrief, locationStep, selectedGroups, singleCountry } from './trip-filter-selection';
 import { commitDesignTransition } from './transitions';
 import type { DesignAction, DesignLayer, DesignRuntime, DesignVariables } from './types';
 
 const cache = new Map<string, Promise<DesignLayer>>();
+
 async function addSearchFooter(screen: DesignLayer): Promise<DesignLayer> {
   if (!screen.name.startsWith('Search Trip · ')) return screen;
 
-  const home = await fetchScreen(screen.name.startsWith('Search Trip · Dark ·') ? '7:3221' : '7:996');
+  const home = await fetchScreen(
+    screen.name.startsWith('Search Trip · Dark ·') ? '7:3221' : '7:996',
+  );
   const footer = home.children?.find((layer) => layer.name === 'Footer');
   if (!footer) return screen;
 
@@ -29,13 +33,18 @@ export function fetchScreen(id: string): Promise<DesignLayer> {
   if (!/^\d+:\d+$/.test(id)) return Promise.reject(new Error('Invalid screen identifier'));
   let result = cache.get(id);
   if (!result) {
-    result = fetch(`/design/screens/${id.replace(':', '-')}.json.gz`, { signal: AbortSignal.timeout(15000) }).then((response) => {
-      if (!response.ok) throw new Error(`The source screen ${id} could not be loaded.`);
-      if (!response.body) throw new Error('Empty design payload');
-      return new Response(
-        response.body.pipeThrough(new DecompressionStream('gzip')),
-      ).json() as Promise<DesignLayer>;
-    }).then(linkNextFilterStep).then(addSearchFooter);
+    result = fetch(`/design/screens/${id.replace(':', '-')}.json.gz`, {
+      signal: AbortSignal.timeout(15000),
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`The source screen ${id} could not be loaded.`);
+        if (!response.body) throw new Error('Empty design payload');
+        return new Response(
+          response.body.pipeThrough(new DecompressionStream('gzip')),
+        ).json() as Promise<DesignLayer>;
+      })
+      .then(linkNextFilterStep)
+      .then(addSearchFooter);
     cache.set(id, result);
     if (cache.size > 64) cache.delete(cache.keys().next().value!);
     result.catch(() => cache.delete(id));
@@ -45,7 +54,10 @@ export function fetchScreen(id: string): Promise<DesignLayer> {
       location.assign('/auth');
       throw new Error('Opening sign-in…');
     }
-    if ((location.pathname !== '/search' && screen.name.startsWith('Search Trip · ')) || screen.name.endsWith(' · Protected · Search Trip')) {
+    if (
+      (location.pathname !== '/search' && screen.name.startsWith('Search Trip · ')) ||
+      screen.name.endsWith(' · Protected · Search Trip')
+    ) {
       const session = await fetch('/api/session', { cache: 'no-store' });
       if (session.status === 401) location.replace('/auth?screen=' + encodeURIComponent(id));
       if (!session.ok) throw new Error('Could not verify your sign-in.');
@@ -56,8 +68,12 @@ export function fetchScreen(id: string): Promise<DesignLayer> {
 
 // History and bookmarked filter URLs don't pass through the form's click handlers.
 async function checkSearchEntry(screen: DesignLayer, variables: DesignVariables) {
-  if (location.pathname !== '/search' || !screen.name.startsWith('Search Trip · ') ||
-      screen.children?.some(child => child.name === 'Origin & destination · Form')) return screen;
+  if (
+    location.pathname !== '/search' ||
+    !screen.name.startsWith('Search Trip · ') ||
+    screen.children?.some((child) => child.name === 'Origin & destination · Form')
+  )
+    return screen;
   const brief = findBrief(screen);
   if (!brief || !locationStep(selectedGroups(brief, variables), variables).issue) return screen;
   const first = await fetchScreen(screen.name.includes(' · Dark · ') ? '61:78122' : '61:58378');
@@ -67,7 +83,12 @@ async function checkSearchEntry(screen: DesignLayer, variables: DesignVariables)
   return first;
 }
 
-export function useDesignPrototype(initialScreen: string, scope: string, embedded = false) {
+export function useDesignPrototype(
+  initialScreen: string,
+  scope: string,
+  embedded = false,
+  dark?: boolean,
+) {
   const [screen, setScreen] = useState<DesignLayer>();
   const [overlays, setOverlays] = useState<DesignLayer[]>([]);
   const [variables, setVariables] = useState<DesignVariables>({});
@@ -80,26 +101,44 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
 
   useEffect(() => {
     let disposed = false;
-    const parameter = embedded || location.pathname === '/auth' ? null : new URLSearchParams(location.search).get('screen');
+    const parameter =
+      embedded || location.pathname === '/auth'
+        ? null
+        : new URLSearchParams(location.search).get('screen');
     const review = new URLSearchParams(location.search).get('review') === '1';
     const id = parameter && /^\d+:\d+$/.test(parameter) ? parameter : initialScreen;
     Promise.all([
-      fetch('/design/runtime.json', { signal: AbortSignal.timeout(15000) }).then((response) => response.json() as Promise<DesignRuntime>),
-      fetchScreen(id),
+      fetch('/design/runtime.json', { signal: AbortSignal.timeout(15000) }).then(
+        (response) => response.json() as Promise<DesignRuntime>,
+      ),
+      fetchScreen(themedFrame(id, dark)),
     ])
       .then(async ([data, initial]) => {
         if (disposed) return;
         runtime.current = data;
-        currentVariables.current = { ...data.variables, '61:5': '', '61:6': false, '61:7': false, '61:9': true, '7:206': '' };
+        currentVariables.current = {
+          ...data.variables,
+          '61:5': '',
+          '61:6': false,
+          '61:7': false,
+          '61:9': true,
+          '7:206': '',
+        };
         if ((embedded || location.pathname === '/search') && scope) {
           try {
-            const snapshot = JSON.parse(sessionStorage.getItem('travelwise:trip-filters') ?? 'null');
-            if (snapshot?.scope === scope && snapshot.screen === initial.id)
+            const snapshot = JSON.parse(
+              sessionStorage.getItem('travelwise:trip-filters') ?? 'null',
+            );
+            if (snapshot?.scope === scope && themedFrame(snapshot.screen, dark) === initial.id)
               currentVariables.current = { ...currentVariables.current, ...snapshot.variables };
-          } catch { /* Use a new search when tab storage is unavailable. */ }
+          } catch {
+            /* Use a new search when tab storage is unavailable. */
+          }
         }
 
-        const entry = embedded ? initial : await checkSearchEntry(initial, currentVariables.current);
+        const entry = embedded
+          ? initial
+          : await checkSearchEntry(initial, currentVariables.current);
         if (disposed) return;
         setVariables(currentVariables.current);
         setReviewMode(review);
@@ -115,7 +154,7 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
     return () => {
       disposed = true;
     };
-  }, [initialScreen, scope, embedded]);
+  }, [initialScreen, scope, embedded, dark]);
 
   const closeOverlay = useCallback(() => setOverlays((items) => items.slice(0, -1)), []);
   const execute = useCallback(
@@ -158,7 +197,7 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
           });
           continue;
         }
-        const target = runtime.current.index[effect.target] ?? effect.target;
+        const target = themedFrame(runtime.current.index[effect.target] ?? effect.target, dark);
         const version = ++navigationVersion.current;
         setLoading(true);
         fetchScreen(target)
@@ -190,7 +229,7 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
           });
       }
     },
-    [closeOverlay, screen, embedded],
+    [closeOverlay, screen, embedded, dark],
   );
 
   useEffect(() => {
@@ -198,8 +237,8 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
     const back = () => {
       const target = new URLSearchParams(location.search).get('screen') ?? initialScreen;
       ++navigationVersion.current;
-      fetchScreen(target)
-        .then(next => checkSearchEntry(next, currentVariables.current))
+      fetchScreen(themedFrame(target, dark))
+        .then((next) => checkSearchEntry(next, currentVariables.current))
         .then((next) => {
           setScreen(next);
           setOverlays([]);
@@ -209,6 +248,6 @@ export function useDesignPrototype(initialScreen: string, scope: string, embedde
     };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
-  }, [initialScreen, scope, embedded]);
+  }, [initialScreen, scope, embedded, dark]);
   return { screen, overlays, variables, error, loading, execute, closeOverlay, reviewMode };
 }

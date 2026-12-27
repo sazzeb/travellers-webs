@@ -25,7 +25,7 @@ export const sectionDescriptions: Record<(typeof sections)[number][0], string> =
   privacy: 'Control who sees your information.',
   connections: 'Manage integrations and offline access.',
   security: 'Review devices and sign-in options.',
-  help: 'Get answers to your travel planning questions.',
+  help: 'Find answers, troubleshoot a problem or follow up on a request.',
 };
 
 export const aliases: Record<string, string> = {
@@ -40,6 +40,7 @@ export const aliases: Record<string, string> = {
   book: 'trips',
   saved: 'trips',
 };
+
 export function accountPath(id: string) {
   return id === 'overview' ? '/account' : '/account/' + id;
 }

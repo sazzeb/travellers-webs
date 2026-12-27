@@ -12,7 +12,7 @@ import {
 import { ResultView } from '@/app/search/recommendations/result-view';
 import { TravelerId } from '../recommendations/traveler-id';
 import { restoreArchive, writeArchive } from './trip-archive';
-import { Box } from './section-controls';
+import { SectionCard } from './section-controls';
 
 function loadHistory(user: string, scope: string, memory?: SearchSnapshot) {
   const current = memory?.scope === scope ? memory : currentSearch(scope);
@@ -100,7 +100,7 @@ export function TripLibrary({
   );
   if (!entry)
     return (
-      <Box title={title}>
+      <SectionCard title={title}>
         {error && <p role="alert">{error}</p>}
         {!matches.length && (
           <p>
@@ -151,7 +151,7 @@ export function TripLibrary({
             })}
           </ul>
         )}
-      </Box>
+      </SectionCard>
     );
 
   return (

@@ -4,8 +4,9 @@ import { currentSearch } from '../recommendations/search-result';
 import { restoreArchive } from './trip-archive';
 import { reminderPlan, reminders, rememberSchedule, type ReminderStatus } from './reminder-api';
 import type { PanelProps } from './section-props';
-import { Box, Row } from './section-controls';
+import { SectionCard, SettingsRow } from './section-controls';
 import { tripTitle } from './trip-history';
+
 import './activity-reminders.scss';
 
 export function ActivityReminders({
@@ -29,7 +30,10 @@ export function ActivityReminders({
     let active = true;
     reminders()
       .then((value) => {
-        if (active) setStatus(value);
+        if (active) {
+          setStatus(value);
+          if (!value.last4) setPhone(account.phone ?? '');
+        }
       })
       .catch(() => {
         if (active) setError('Could not load activity reminders. Refresh to try again.');
@@ -37,7 +41,7 @@ export function ActivityReminders({
     return () => {
       active = false;
     };
-  }, [account.id]);
+  }, [account.id, account.phone]);
 
   async function run(action: () => Promise<string>) {
     setBusy(true);
@@ -67,7 +71,7 @@ export function ActivityReminders({
     return 'Activity reminders scheduled for ' + chosen.name + '.';
   }
   return (
-    <Box title="Activity reminders">
+    <SectionCard title="Activity reminders">
       {!status && !error && <p role="status">Loading delivery options…</p>}
       {status && (
         <>
@@ -186,7 +190,10 @@ export function ActivityReminders({
                       )}
                     </>
                   ) : (
-                    <button className="account-control" onClick={() => setPhone('+')}>
+                    <button
+                      className="account-control"
+                      onClick={() => setPhone(account.phone || '+')}
+                    >
                       Change number
                     </button>
                   )}
@@ -214,7 +221,7 @@ export function ActivityReminders({
           )}
           {status.trips.length > 0 && <h3 className="reminder-list-title">Scheduled trips</h3>}
           {status.trips.map((t) => (
-            <Row
+            <SettingsRow
               key={t.trip_id}
               title={t.title}
               info={[
@@ -240,12 +247,12 @@ export function ActivityReminders({
               >
                 Cancel reminders
               </button>
-            </Row>
+            </SettingsRow>
           ))}
         </>
       )}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-    </Box>
+    </SectionCard>
   );
 }

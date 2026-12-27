@@ -1,6 +1,7 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-export function Box({
+
+export function SectionCard({
   title,
   action,
   children,
@@ -19,7 +20,8 @@ export function Box({
     </section>
   );
 }
-export function Row({
+
+export function SettingsRow({
   title,
   info,
   icon,
@@ -45,6 +47,7 @@ export function Row({
     </div>
   );
 }
+
 function EditDialog({
   closeOnSubmit,
   label,
@@ -88,7 +91,8 @@ function EditDialog({
     </>
   );
 }
-export function Options({
+
+export function SettingsOptions({
   labels,
   selected,
   choose,
@@ -107,7 +111,8 @@ export function Options({
     </div>
   );
 }
-export function Pair({ left, right }: { left: ReactNode; right: ReactNode }) {
+
+export function SectionColumns({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
     <div className="tw-summary">
       <div className="tw-stack">{left}</div>
@@ -115,6 +120,9 @@ export function Pair({ left, right }: { left: ReactNode; right: ReactNode }) {
     </div>
   );
 }
-export const dialog = (label: string, title: string, body: ReactNode, closeOnSubmit = true) => (
-  <EditDialog {...{ label, title, closeOnSubmit }}>{body}</EditDialog>
-);
+export const createSettingsDialog = (
+  label: string,
+  title: string,
+  body: ReactNode,
+  closeOnSubmit = true,
+) => <EditDialog {...{ label, title, closeOnSubmit }}>{body}</EditDialog>;

@@ -8,6 +8,7 @@ import { countryName, travelerCount } from './trip-summary';
 
 export function TimelineStop({
   id,
+  compact,
   match,
   stop: s,
   bookingDay,
@@ -21,6 +22,7 @@ export function TimelineStop({
   onTravel,
 }: {
   id?: string;
+  compact?: boolean;
   match: Recommendation;
   stop: Visit;
   bookingDay?: string | null;
@@ -53,7 +55,7 @@ export function TimelineStop({
         <time>{String(start ?? 'Flexible')}</time>
       </div>
       <div className="stop" ref={card}>
-        {optional ? (
+        {compact ? null : optional ? (
           <div>
             <StopPhoto stop={s} />
           </div>

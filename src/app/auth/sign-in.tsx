@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useTransition, type FormEvent } from 'react';
-import { PasskeyButton } from '@/features/auth/passkey-button';
+import { DeviceChallenge } from '@/features/auth/passkey-button';
 import { trackGoogleNavigation } from '@/lib/request-progress';
 import { DesignPrototype } from '@/features/design/design-prototype';
 import { authenticate } from './actions';
+
 import './sign-in.scss';
 
 type Step = 'options' | 'email' | 'code' | 'password' | 'signup';
@@ -32,6 +33,9 @@ function GoogleIcon() {
 export function SignIn({
   screen,
   googleError,
+  verifyDevice,
+  appleError,
+  appleEnabled,
   revocationError,
   linkRequired,
 }: {
@@ -39,6 +43,9 @@ export function SignIn({
   revocationError?: boolean;
   screen: string;
   googleError: boolean;
+  verifyDevice?: boolean;
+  appleError?: boolean;
+  appleEnabled?: boolean;
 }) {
   const [step, setStep] = useState<Step>('options');
   const [email, setEmail] = useState('');
@@ -112,7 +119,9 @@ export function SignIn({
   }
   const form = (
     <section className="tw-login">
-      {step === 'options' ? (
+      {verifyDevice ? (
+        <DeviceChallenge />
+      ) : step === 'options' ? (
         <>
           <p className="kicker">TRAVELWISE ACCOUNT</p>
           <h1>
@@ -144,7 +153,8 @@ export function SignIn({
           )}
           {linkRequired && (
             <p role="alert">
-              Sign in with your existing method first, then link Google in Connected services.
+              Sign in with your existing method first, then link Google or Apple in Personal
+              information.
             </p>
           )}
           {googleError && (
@@ -153,13 +163,16 @@ export function SignIn({
           <button
             className="choice apple"
             type="button"
-            disabled
-            title="Apple sign-in is not configured"
+            disabled={!appleEnabled}
+            title={appleEnabled ? undefined : 'Apple sign-in is not configured'}
+            onClick={() => window.location.assign('/api/auth/apple')}
           >
             <span aria-hidden="true" className="apple-mark" />
             Continue with Apple
           </button>
-          <PasskeyButton />
+          {appleError && (
+            <p role="alert">Apple sign-in was not completed. Try again or continue with email.</p>
+          )}
           <button className="link" onClick={() => show('password')}>
             Sign in with a password
           </button>

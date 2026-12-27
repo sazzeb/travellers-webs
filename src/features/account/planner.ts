@@ -1,5 +1,8 @@
 import type { sections } from './sections';
 import type { SavedTrip } from './saved-trips';
+import type { TripFields } from '../design/trip-filter-selection';
+
+export type Companion = { name: string; email: string };
 
 export const empty = {
   budget: 0,
@@ -8,7 +11,7 @@ export const empty = {
   dark: false,
   compact: false,
   reminders: true,
-  friends: [] as string[],
+  friends: [] as Companion[],
   notes: [] as string[],
   plan: '',
   data: 0,
@@ -16,6 +19,8 @@ export const empty = {
   featured: '',
   collapsed: false,
   preferences: {} as Record<string, string>,
+  interests: {} as TripFields,
+  tripBasics: {} as TripFields,
   expenses: [] as { name: string; category: string; amount: number; date: string }[],
   bills: [] as { name: string; amount: number; date: string }[],
 };

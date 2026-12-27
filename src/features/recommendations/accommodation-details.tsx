@@ -1,9 +1,10 @@
-import { currencyFormatter } from '@/lib/currency';
 import { detail, display } from './listing-values';
 import { StopPhoto } from './stop-content';
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { locationOf, type Recommendation, type PublishedRoom } from './types';
+import { locationOf, type Recommendation } from './types';
+import { roomCards, RoomRateLink } from './room-rates';
+import { RoomImage, PropertyImage } from './property-images';
 
 const inspectionNotes: Record<string, string> = {
   cached: 'The website could not be refreshed. Showing previously collected details.',
@@ -13,90 +14,6 @@ const inspectionNotes: Record<string, string> = {
   timed_out: 'The property website did not respond in time.',
   no_website: 'No property website was listed.',
 };
-
-export function roomCards(hotel: NonNullable<Recommendation['accommodation']>): PublishedRoom[] {
-  const cards = hotel.details?.room_options ?? hotel.details?.official_site?.rooms ?? [];
-  const names = new Set(cards.map((r) => r.name.trim().toLowerCase()));
-  const extra = (hotel.room_types ?? []).filter((name) => !names.has(name.trim().toLowerCase()));
-  const source =
-    [
-      hotel.quote ? undefined : hotel.booking_url,
-      hotel.details?.website_status === 'unverified_property' ? undefined : hotel.website,
-    ].find((url) => url && /^https?:\/\//i.test(url)) || '#stayQuote';
-  return [...cards, ...extra.map((name) => ({ name, source }))];
-}
-
-export function roomPrice({ rate, rate_url }: PublishedRoom) {
-  if (!rate && rate_url) return 'Check rate for dates';
-  if (!rate) return 'Check rate';
-  const amount = currencyFormatter(rate.currency, 2).format(rate.amount);
-  return (rate.from_price ? 'From ' : '') + amount + (rate.per_night ? ' / night' : '');
-}
-
-export function RoomRateLink({
-  room,
-  className,
-  close,
-}: {
-  room: PublishedRoom;
-  className?: string;
-  close?: () => void;
-}) {
-  const href = room.rate_url || room.link || room.source;
-  const local = href === '#stayQuote';
-  return (
-    <a
-      className={className}
-      href={href}
-      target={local ? undefined : '_blank'}
-      rel="noreferrer"
-      onClick={local ? close : undefined}
-    >
-      {roomPrice(room)} {local ? '↓' : '↗'}
-    </a>
-  );
-}
-
-function PropertyImage({
-  src,
-  name,
-  room = false,
-}: {
-  src?: string;
-  name: string;
-  room?: boolean;
-}) {
-  const [failed, setFailed] = useState(false);
-  return src && !failed ? (
-    <img
-      src={src}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      alt={name}
-      onError={() => setFailed(true)}
-    />
-  ) : room ? (
-    <span className="room-placeholder">
-      <Icon name="bed" />
-      Photo unavailable
-    </span>
-  ) : null;
-}
-
-function RoomImage({ room }: { room: PublishedRoom }) {
-  const category = !room.image && room.category_image && room.category_name;
-  return (
-    <>
-      <PropertyImage
-        key={room.image || room.category_image}
-        src={room.image || room.category_image}
-        name={category || room.name}
-        room
-      />
-      {category && <span className="category-caption">{category} · shared gallery</span>}
-    </>
-  );
-}
 
 export function AccommodationDetails({
   match,

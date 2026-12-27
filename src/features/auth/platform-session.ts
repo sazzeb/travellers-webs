@@ -1,23 +1,18 @@
+import { platformBaseUrl, platformTarget } from '@/lib/platform-url';
 import 'server-only';
+
 import { createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
-
 import { sessionKey, validToken } from './session-cookie';
+import { appleConfig } from './apple-config';
 
 export async function accountRequest(path: string, init: RequestInit = {}) {
-  const production = process.env.NODE_ENV === 'production';
-  const base = process.env.PLATFORM_API_URL || (!production && 'http://127.0.0.1:8000');
+  const base = platformBaseUrl();
   if (!base) throw new Error('Platform unavailable');
-  const url = new URL(base);
-  if (
-    !(production ? ['https:'] : ['http:', 'https:']).includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
-    throw new Error('Invalid platform');
-  url.pathname = url.pathname.replace(/\/$/, '') + '/api/v1/auth/' + path;
+  const [endpoint, query = ''] = path.split('?', 2);
+  const url = platformTarget(base, '/api/v1/auth/' + endpoint);
+  if (!url) throw new Error('Invalid platform');
+  url.search = query;
   return fetch(url, {
     ...init,
     cache: 'no-store',
@@ -26,7 +21,21 @@ export async function accountRequest(path: string, init: RequestInit = {}) {
   });
 }
 
-export type Traveler = { id: string; name: string; email: string; googleLinked?: boolean };
+export type Traveler = {
+  id: string;
+  name: string;
+  email: string;
+  googleLinked?: boolean;
+  googleAvailable?: boolean;
+  appleLinked?: boolean;
+  appleAvailable?: boolean;
+  phone?: string;
+  photoUrl?: string;
+  dark?: boolean;
+  hasPassword?: boolean;
+  hasPasskey?: boolean;
+  deviceVerification?: boolean;
+};
 
 export function sessionScope(token: string) {
   return createHash('sha256')
@@ -38,7 +47,7 @@ async function session(passive = false) {
   const token = (await cookies()).get(sessionKey)?.value;
   if (!validToken(token)) return null;
   try {
-    const response = await accountRequest(passive ? 'session/status' : 'me', {
+    const response = await accountRequest(passive ? 'session/status' : 'profile', {
       headers: { Authorization: 'Bearer ' + token },
     });
     if (!response.ok) return null;
@@ -57,6 +66,22 @@ async function session(passive = false) {
       account: {
         scope,
         googleLinked: user.google_linked === true,
+        appleLinked: user.apple_linked === true,
+        appleAvailable: Boolean(user.apple_available && appleConfig()),
+        googleAvailable: Boolean(
+          user.google_available &&
+          process.env.GOOGLE_CLIENT_ID &&
+          process.env.GOOGLE_CLIENT_SECRET &&
+          (process.env.NODE_ENV !== 'production' || process.env.GOOGLE_REDIRECT_URI),
+        ),
+        phone: typeof user.phone === 'string' ? user.phone : undefined,
+        dark: typeof user.dark_theme === 'boolean' ? user.dark_theme : undefined,
+        photoUrl: user.photo_id
+          ? '/api/auth/photo/' + encodeURIComponent(user.photo_id)
+          : undefined,
+        hasPassword: user.has_password === true,
+        hasPasskey: user.has_passkey === true,
+        deviceVerification: user.device_verification === true,
         id: user.id,
         email: user.email,
         name: name || user.email.split('@')[0],

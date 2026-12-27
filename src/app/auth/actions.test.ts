@@ -17,6 +17,7 @@ vi.mock('@/features/auth/platform-session', () => ({
 const challenge = 'a'.repeat(43);
 const password = 'test-only-password';
 const state = { challenge: '', error: '' };
+
 function submit(mode: string, fields: Record<string, string> = {}) {
   const form = new FormData();
   for (const [name, value] of Object.entries({ mode, email: 'test@example.org', ...fields }))
@@ -99,3 +100,22 @@ it('never accepts an unexpected token on a challenge-only step', async () => {
   expect((await submit('email')).error).toBeTruthy();
   expect(jar.set).not.toHaveBeenCalled();
 });
+
+it.each(['password', 'verify'])(
+  'stores a short-lived pending challenge instead of a session after %s',
+  async (mode) => {
+    const ticket = 'v'.repeat(43);
+    vi.mocked(accountRequest).mockResolvedValueOnce(
+      Response.json({ status: 'verification_required', verification_token: ticket }),
+    );
+    const result = await submit(mode, { password, challenge, code: '01234567' });
+    expect(result.destination).toBe('/auth?verify=device');
+    expect(JSON.stringify(result)).not.toContain(ticket);
+    expect(jar.set).toHaveBeenCalledTimes(1);
+    expect(jar.set).toHaveBeenCalledWith(
+      'tw_device',
+      ticket,
+      expect.objectContaining({ httpOnly: true, maxAge: 300 }),
+    );
+  },
+);

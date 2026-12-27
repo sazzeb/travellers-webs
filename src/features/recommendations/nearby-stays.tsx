@@ -1,124 +1,36 @@
-import { useContext, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { TravelerId } from './traveler-id';
-import { type TripResult, validateResult } from './search-result';
-import type { Recommendation } from './types';
-
 import { Photo, StayDetail } from './nearby-detail';
-import {
-  type Stay,
-  type Results,
-  quoted,
-  expired,
-  distance,
-  miles,
-  propertyTotal,
-} from './nearby-listing';
-import { roomPrice } from './accommodation-details';
+import { type NearbyStay, quoted, expired, distance, miles, propertyTotal } from './nearby-listing';
+import { roomPrice } from './room-rates';
 import { usd } from '@/lib/currency';
+import { type NearbyStaysProps, useNearbyStays } from './use-nearby-stays';
 
-export type NearbyOptions = {
-  result: TripResult;
-  replace: (originId: string, replacement: TripResult) => void;
-};
-
-export function NearbyStays({
-  match,
-  matches,
-  options,
-}: {
-  match: Recommendation;
-  matches: Recommendation[];
-  options: NearbyOptions;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const request = useRef<AbortController | null>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const scroll = useRef(0);
-  const [radius, setRadius] = useState(3);
-  const [response, setResults] = useState<Results>();
-  const results = response?.radius === radius ? response : undefined;
-  const [detail, setDetail] = useState<Stay>();
-  const [order, setOrder] = useState('Nearest first');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const traveler = useContext(TravelerId);
-  const storageKey = 'travelwise:nearby:' + traveler + ':' + match.id;
-  const [shortlist, setShortlist] = useState<string[]>(() => {
-    try {
-      const ids = JSON.parse(sessionStorage.getItem(storageKey) ?? '[]');
-      return Array.isArray(ids) ? ids : [];
-    } catch {
-      return [];
-    }
-  });
-  useEffect(() => () => request.current?.abort(), []);
-  function close() {
-    request.current?.abort();
-    setBusy(false);
-    setError('');
-    setDetail(undefined);
-    dialog.current?.close();
-  }
-  async function search(stay?: Stay) {
-    if (busy) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setError('');
-    const { builder, interpreted } = options.result;
-    const ages = interpreted?.child_ages;
-    try {
-      const response = await fetch(
-        '/api/platform/api/v1/trips/search/nearby' + (stay ? '/replace' : ''),
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(62000)]),
-          body: JSON.stringify({
-            search: { builder, constraints: ages?.length ? { child_ages: ages } : undefined },
-            origin_id: match.id,
-            radius,
-            stay_id: stay?.id,
-            exclude_ids: matches.map((item) => item.id),
-          }),
-        },
-      );
-      if (!response.ok) throw new Error('Nearby search unavailable');
-      const data = await response.json();
-      if (controller.signal.aborted) return;
-      if (stay) {
-        const replacement = validateResult(data);
-        const next = replacement.recommendations[0] ?? replacement.alternatives?.[0];
-        if (next?.id !== stay.id) {
-          setError(
-            replacement.no_match_reason ||
-              'This stay no longer fits your trip. Choose another stay.',
-          );
-          return;
-        }
-        options.replace(match.id, replacement);
-        close();
-      } else {
-        if (!Array.isArray(data.stays)) throw new Error('Invalid nearby results');
-        setResults({ ...data, radius });
-        setOrder('Nearest first');
-        requestAnimationFrame(() => list.current?.scrollTo(0, 0));
-      }
-    } catch {
-      if (!controller.signal.aborted)
-        setError(
-          stay
-            ? 'Could not update this trip. Your original stay is unchanged. Please try again.'
-            : 'Could not load nearby accommodations. Please try again.',
-        );
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
+export function NearbyStays(props: NearbyStaysProps) {
+  const { match, options } = props;
+  const {
+    dialog,
+    list,
+    scroll,
+    radius,
+    setRadius,
+    response,
+    results,
+    detail,
+    setDetail,
+    order,
+    setOrder,
+    busy,
+    error,
+    setError,
+    storageKey,
+    shortlist,
+    setShortlist,
+    close,
+    search,
+  } = useNearbyStays(props);
   const stays = [...(results?.stays ?? [])];
   if (order === 'Lowest price') {
-    const amount = (s: Stay) => propertyTotal(s) ?? Infinity;
+    const amount = (s: NearbyStay) => propertyTotal(s) ?? Infinity;
     stays.sort((a, b) => amount(a) - amount(b));
   } else if (order === 'Top rated')
     stays.sort((a, b) => (b.rating_out_of_five ?? -1) - (a.rating_out_of_five ?? -1));
@@ -136,7 +48,7 @@ export function NearbyStays({
     .filter(Boolean)
     .join(' · ');
   const length = nights + (nights === 1 ? ' night' : ' nights');
-  function heart(s: Stay) {
+  function heart(s: NearbyStay) {
     const saved = shortlist.includes(s.id);
     return (
       <button
@@ -157,7 +69,7 @@ export function NearbyStays({
       </button>
     );
   }
-  function info(s: Stay) {
+  function info(s: NearbyStay) {
     return (
       <div className="near-info">
         <div className="near-pin">
@@ -177,7 +89,7 @@ export function NearbyStays({
       </div>
     );
   }
-  function price(s: Stay) {
+  function price(s: NearbyStay) {
     if (!nights) return <span>Day trip</span>;
     if (expired(s)) return <span>Quote expired</span>;
     const total = propertyTotal(s);
