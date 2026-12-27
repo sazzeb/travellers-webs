@@ -103,6 +103,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.postcard-guides {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  background: #5f3189;
+  color: white;
+  font:
+    800 14px var(--font-manrope),
+    sans-serif;
+  &:hover {
+    background: #482563;
+  }
+}
 [data-design-name='Destination postcard · Lisbon'] > [data-design-name='Greetings from'] {
   color: #3b224a !important;
 }

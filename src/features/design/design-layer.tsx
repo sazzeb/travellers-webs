@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useEffect } from 'react';
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { flagEmoji } from '@/components/ui/country-flag';
 import { evaluateExpression } from './expressions';
@@ -11,6 +12,7 @@ import { TripBrief } from './trip-brief';
 import { partyFieldDisabled } from './travel-party';
 import { OriginPicker } from './origin-picker';
 import { VisitorPostcardText } from './visitor-postcard';
+import { PostcardPhoto } from './postcard-photo';
 import { searchedPlaces } from './destination-selection';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 
@@ -39,7 +41,11 @@ export const DesignLayer = memo(function DesignLayer({
   onContinue,
   searchBlocked,
 }: LayerProps) {
-  const click = layer.interactions?.find((item) => item.event === 'ON_CLICK');
+  // The original photograph opened the Lisbon guide, unrelated to a visitor's country.
+  const click =
+    layer.name === 'Lisbon street photograph'
+      ? undefined
+      : layer.interactions?.find((item) => item.event === 'ON_CLICK');
   const timer = layer.interactions?.find((item) => item.event === 'AFTER_TIMEOUT');
   useEffect(() => {
     if (!timer || suppressTimers) return;
@@ -204,6 +210,8 @@ export const DesignLayer = memo(function DesignLayer({
         ))
       )}
       {layer.children?.map((child, index, siblings) => {
+        if (child.name === 'Need help signing in?' || child.name === 'Photography & map credits')
+          return null;
         if (
           placesSelected &&
           !/^(Leaving from|Going to|Departure airports & region)/.test(child.name)
@@ -249,7 +257,24 @@ export const DesignLayer = memo(function DesignLayer({
         if (layer.name === 'Destination postcard · Lisbon' && child.name === 'Lisbon.') {
           return <VisitorPostcardText key={child.key} layer={child} field="city" />;
         }
+        if (layer.name === 'Destination postcard · Lisbon' && child.name === 'Open Lisbon guide') {
+          return (
+            <Link
+              key={child.key}
+              className="design-layer postcard-guides"
+              style={child.style}
+              href="/guides"
+            >
+              Explore city guides <span aria-hidden="true">↗</span>
+            </Link>
+          );
+        }
         if (layer.name === 'Lisbon street photograph') {
+          if (child.name === 'Lisbon tram · Unsplash') {
+            return (
+              <PostcardPhoto key={child.key} style={{ ...child.style, position: 'absolute' }} />
+            );
+          }
           if (child.name === 'Lisboa, Portugal') {
             return <VisitorPostcardText key={child.key} layer={child} field="region" />;
           }

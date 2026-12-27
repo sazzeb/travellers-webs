@@ -1,44 +1,51 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import type { DesignLayer } from './types';
 import { lookupVisitor, noLocation, type Postcard } from './visitor-conditions';
 
 const refreshInterval = 15 * 60_000;
 const retryInterval = 60_000;
-let cached: Promise<Postcard> | undefined;
+let cached: Postcard | undefined;
 let expires = 0;
+const listeners = new Set<() => void>();
+let interval: number;
 
-function currentPostcard() {
-  if (!cached || Date.now() >= expires) {
-    expires = Infinity;
-    cached = lookupVisitor()
-      .catch(() => noLocation)
-      .then((card) => {
-        expires = Date.now() + (card.weatherSource ? refreshInterval : retryInterval);
-        return card;
-      });
-  }
-  return cached;
+function publish(card: Postcard) {
+  cached = card;
+  listeners.forEach((listener) => listener());
 }
 
-export function useVisitorPostcard(enabled = true) {
-  const [card, setCard] = useState<Postcard>();
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    const update = () =>
-      currentPostcard().then((value) => {
-        if (active) setCard(value);
-      });
-    void update();
-    const interval = window.setInterval(update, retryInterval);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, [enabled]);
-  return card;
+async function refresh() {
+  if (Date.now() < expires) return;
+  expires = Infinity;
+  const card = await lookupVisitor((location) => {
+    // Display the photo immediately, without waiting for weather and culture services.
+    if (!cached || cached.city !== location.city || cached.countryCode !== location.countryCode)
+      publish(location);
+  }).catch(() => noLocation);
+  expires = Date.now() + (card.weatherSource ? refreshInterval : retryInterval);
+  publish(card);
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) {
+    void refresh();
+    interval = window.setInterval(refresh, retryInterval);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.clearInterval(interval);
+  };
+}
+
+export function useVisitorPostcard() {
+  return useSyncExternalStore(
+    subscribe,
+    () => cached,
+    () => undefined,
+  );
 }
 
 export function VisitorPostcardText({

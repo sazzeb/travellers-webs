@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTravel } from '@/components/providers/travel-provider';
 import { Icon } from '@/components/ui/icon';
-import { photos } from '@/data/catalog';
+import AuthFieldGuide from './auth-field-guide';
 import { Modal } from '@/components/ui/primitives';
 
 type AuthScreen =
@@ -95,18 +95,7 @@ export function AuthPage() {
   return (
     <div className="container">
       <div className="auth-layout">
-        <div className="auth-photo" style={{ backgroundImage: `url(${photos.kyoto})` }}>
-          <span className="destination-tag">KYOTO, JAPAN</span>
-          <div>
-            <p className="eyebrow">A little further from ordinary</p>
-            <h2>
-              Somewhere new.
-              <br />
-              <em>Something you.</em>
-            </h2>
-            <p>Keep your next adventure close.</p>
-          </div>
-        </div>
+        <AuthFieldGuide />
         <section className="auth-form">
           <p className="eyebrow">Your travel story, continued</p>
           <h1>{titles[screen]}</h1>

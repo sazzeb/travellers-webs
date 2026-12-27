@@ -1,29 +1,27 @@
+'use client';
+
 import Link from 'next/link';
-import { photos } from '@/data/catalog';
+import { PostcardPhoto } from '@/features/design/postcard-photo';
+import { useVisitorPostcard } from '@/features/design/visitor-postcard';
 import { Icon } from '@/components/ui/icon';
 
 export function SiteFooter() {
+  const card = useVisitorPostcard();
   return (
     <footer className="site-footer container">
       <div className="postcard">
         <div className="postcard-copy">
           <p className="eyebrow">A little inspiration for your next chapter</p>
           <p className="postcard-greeting">Greetings from</p>
-          <h2>Lisbon.</h2>
-          <Link href="/destinations/lisbon" className="text-link">
-            Find your way through the city <Icon name="arrow" />
+          <h2>{card?.country ? card.city : 'Lisbon'}.</h2>
+          <Link href={card?.country ? '/guides' : '/destinations/lisbon'} className="text-link">
+            Explore city guides <Icon name="arrow" />
           </Link>
           <span className="postmark">
-            38°43′ N &nbsp; 9°08′ W<br />
-            PORTUGAL · WITH LOVE
+            {(card?.country || 'Portugal').toUpperCase()} · WITH LOVE
           </span>
         </div>
-        <div
-          className="postcard-image"
-          style={{ backgroundImage: `url(${photos.lisbon})` }}
-          role="img"
-          aria-label="A yellow tram on a Lisbon street"
-        />
+        <PostcardPhoto className="postcard-image" />
       </div>
       <div className="footer-bottom">
         <div>

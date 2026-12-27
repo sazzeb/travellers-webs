@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import type { CSSProperties } from 'react';
 import { DesignLayer } from './design-layer';
 import {
@@ -23,6 +24,8 @@ import './design-prototype.scss';
 
 import { SiteHeader } from '@/components/layout/site-header';
 import { useDisplayTheme } from '../account/use-display-theme';
+
+const AuthFieldGuide = dynamic(() => import('../auth/auth-field-guide'));
 
 function useCanvasScale(width: number, inset = 0) {
   const [scale, setScale] = useState(1);
@@ -228,6 +231,9 @@ export function DesignPrototype({
   const form =
     accountForm &&
     screen.children?.find((child) => child.name === 'Account form · Sign-in options');
+  const guide = screen.children?.find((child) =>
+    /^Auth \/ (Light|Dark) \/ Kyoto destination postcard$/.test(child.name),
+  );
   const live = travelerName !== undefined;
   const hero = screen.children?.find((child) => child.name === 'Jumbotron');
   const navigation = hero?.children ?? screen.children ?? [];
@@ -239,7 +245,9 @@ export function DesignPrototype({
   };
   // Some original navigation layers include a one-pixel bottom border.
   const content = (child: Layer) =>
-    child !== form && (!live || child.style.top >= 85 || child.style.height > 86);
+    child !== form &&
+    child !== guide &&
+    (!live || child.style.top >= 85 || child.style.height > 86);
   const children = screen.children
     ?.filter(content)
     .map((child) =>
@@ -294,7 +302,7 @@ export function DesignPrototype({
           }}
         >
           <DesignLayer
-            layer={live || form ? { ...screen, children } : screen}
+            layer={live || form || guide ? { ...screen, children } : screen}
             variables={prototype.variables}
             onAction={prototype.execute}
             onSearch={search}
@@ -310,6 +318,7 @@ export function DesignPrototype({
               {accountForm}
             </div>
           )}
+          {guide && <AuthFieldGuide style={{ ...guide.style, position: 'absolute' }} />}
         </div>
       </div>
       {country && destinationStep && (

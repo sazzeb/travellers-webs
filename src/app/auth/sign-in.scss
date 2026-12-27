@@ -233,8 +233,16 @@
       overflow: visible !important;
       background: transparent !important;
     }
-    .design-canvas > :not(.tw-access-form) {
+    .design-canvas > :not(.tw-access-form, .auth-guide) {
       display: none;
+    }
+    .auth-guide {
+      aspect-ratio: auto;
+      position: relative !important;
+      inset: auto !important;
+      width: min(475px, 100%) !important;
+      height: auto !important;
+      margin: 32px auto 0;
     }
     .tw-login {
       width: min(475px, 100%);

@@ -1,8 +1,12 @@
 import { generalCulture, postcardCulture } from './postcard-culture';
+import photos from './postcard-photos.json';
+
+type CountryCode = keyof typeof photos | '';
 
 export type Postcard = {
   city: string;
   country: string;
+  countryCode: CountryCode;
   region: string;
   temperature: string;
   culture: string;
@@ -12,7 +16,7 @@ type Place = {
   city: string;
   region: string;
   country: string;
-  countryCode: string;
+  countryCode: CountryCode;
   lat: number;
   lon: number;
 };
@@ -21,6 +25,7 @@ export const noLocation: Postcard = {
   city: 'your corner of the world',
   culture: generalCulture,
   country: '',
+  countryCode: '',
   region: 'Location unavailable',
   temperature: 'Weather unavailable',
 };
@@ -41,15 +46,30 @@ function coordinate(value: unknown, limit: number) {
   return number;
 }
 
+const codes = Object.keys(photos) as (keyof typeof photos)[];
+
+function countryInfo(data: Record<string, unknown>) {
+  const label = name(data.countryName) || name(data.country_name) || name(data.country);
+  const code = (name(data.countryCode) || name(data.country_code) || label).toUpperCase();
+  const names = new Intl.DisplayNames('en', { type: 'region' });
+  const countryCode: CountryCode =
+    codes.find((key) => key === code) ??
+    codes.find((key) => names.of(key)?.toLowerCase() === label.toLowerCase()) ??
+    '';
+  const country =
+    countryCode && (!label || label.length === 2) ? (names.of(countryCode) ?? label) : label;
+  return { countryCode, country };
+}
+
 function parsePlace(data: Record<string, unknown>): Place {
   const city = name(data.city) || name(data.locality);
-  const country = name(data.countryName) || name(data.country_name) || name(data.country);
+  const { country, countryCode } = countryInfo(data);
   if (!city || !country || data.error) throw new Error('Incomplete location');
   return {
     city,
     country,
     region: name(data.principalSubdivision) || name(data.region),
-    countryCode: name(data.countryCode) || name(data.country_code),
+    countryCode,
     lat: coordinate(data.latitude, 90),
     lon: coordinate(data.longitude, 180),
   };
@@ -81,14 +101,19 @@ async function devicePlace() {
   );
 }
 
-export async function locate() {
+async function findPlace(mode: 'origin'): Promise<Place>;
+async function findPlace(mode: 'postcard'): Promise<Place | Postcard>;
+async function findPlace(mode: 'origin' | 'postcard'): Promise<Place | Postcard> {
   let permission: PermissionState | undefined;
   try {
     permission = (await navigator.permissions.query({ name: 'geolocation' })).state;
   } catch {
     /* Some browsers do not expose geolocation permission state. */
   }
-  if (navigator.geolocation && permission !== 'denied') {
+  if (
+    navigator.geolocation &&
+    (permission === 'granted' || (mode === 'origin' && permission !== 'denied'))
+  ) {
     try {
       return await devicePlace();
     } catch {
@@ -97,12 +122,31 @@ export async function locate() {
   }
   for (const url of ['https://get.geojs.io/v1/ip/geo.json', 'https://ipapi.co/json/']) {
     try {
-      return parsePlace(await json(url));
+      const data = await json(url);
+      try {
+        return parsePlace(data);
+      } catch {
+        // A country alone is enough for a postcard, but not for a trip origin.
+        const { country, countryCode } = countryInfo(data);
+        if (mode === 'postcard' && !data.error && countryCode) {
+          return {
+            ...noLocation,
+            city: name(data.city) || country,
+            country,
+            countryCode,
+            region: country,
+          };
+        }
+      }
     } catch {
       /* Try the next independent source. */
     }
   }
   throw new Error('No location source available');
+}
+
+export function locate() {
+  return findPlace('origin');
 }
 
 async function conditions(place: Place) {
@@ -135,17 +179,21 @@ async function conditions(place: Place) {
   }
 }
 
-export async function lookupVisitor(): Promise<Postcard> {
-  const place = await locate();
+export async function lookupVisitor(onLocation?: (card: Postcard) => void): Promise<Postcard> {
+  const place = await findPlace('postcard');
+  if (!('lat' in place)) return place;
+  const card = {
+    ...noLocation,
+    city: place.city,
+    country: place.country,
+    countryCode: place.countryCode,
+    region: [place.region, place.country].filter(Boolean).join(', '),
+    temperature: '…',
+  };
+  onLocation?.(card);
   const [weather, culture] = await Promise.all([
     conditions(place).catch(() => ({ temperature: noLocation.temperature })),
     postcardCulture(place),
   ]);
-  return {
-    culture,
-    city: place.city,
-    country: place.country,
-    region: [place.region, place.country].filter(Boolean).join(', '),
-    ...weather,
-  };
+  return { ...card, culture, ...weather };
 }

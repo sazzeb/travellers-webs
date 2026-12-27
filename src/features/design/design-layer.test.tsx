@@ -39,12 +39,29 @@ describe('original Figma layer interactions', () => {
     try {
       const postcard = node('Destination postcard · Lisbon', [
         node('Lisbon.'),
-        node('Lisbon street photograph', [node('Lisboa, Portugal'), node('38.72° N   9.14° W')]),
+        node('Lisbon street photograph', [
+          node('Lisbon tram · Unsplash'),
+          node('Lisboa, Portugal'),
+          node('38.72° N   9.14° W'),
+        ]),
       ]);
       render(<DesignLayer layer={postcard} variables={{}} onAction={vi.fn()} />);
       expect(await screen.findByText('Sugar Land')).toBeVisible();
       expect(screen.getByText('Texas, United States')).toBeVisible();
-      expect(screen.getByText('0 °F')).toBeVisible();
+      const photo = screen.getByRole('img', {
+        name: 'Mount Rushmore National Memorial in South Dakota, United States',
+      });
+      expect(screen.getByText('Chris Bischoff · Unsplash')).toHaveAttribute(
+        'href',
+        'https://unsplash.com/photos/-bYuTaYVe0M',
+      );
+      expect(photo).toHaveAttribute('src', expect.stringMatching(/\/images\/postcards\/US\.webp$/));
+      expect(await screen.findByText('0 °F')).toBeVisible();
+      fireEvent.error(photo);
+      expect(screen.getByRole('img')).toHaveAttribute(
+        'src',
+        expect.stringMatching(/\/images\/coast\.jpg$/),
+      );
       expect(fetcher).toHaveBeenCalledTimes(2);
       expect(String(fetcher.mock.calls[1][0])).toContain('temperature_unit=fahrenheit');
     } finally {

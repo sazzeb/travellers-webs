@@ -1,0 +1,50 @@
+.visitor-postcard-photo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(160deg, #d2ecf5, #fff2cc);
+  img {
+    pointer-events: none;
+  }
+}
+.visitor-postcard-credit {
+  position: absolute;
+  z-index: 1;
+  inset: auto 6px 6px auto;
+  max-width: calc(100% - 12px);
+  color: white;
+  font:
+    12px/1.5 var(--font-manrope),
+    sans-serif;
+
+  summary {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 18px;
+    background: rgb(20 17 38 / 64%);
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+  &[open] {
+    background: rgb(20 17 38 / 88%);
+    padding: 5px 10px 9px;
+    border-radius: 8px;
+    max-height: calc(100% - 12px);
+    overflow: auto;
+  }
+  span a {
+    display: inline;
+    color: white;
+    text-decoration: underline;
+    &:hover {
+      color: #fff2cc;
+    }
+  }
+}

@@ -275,29 +275,6 @@
   overflow: hidden;
   background: var(--surface);
 }
-.auth-photo {
-  min-height: 710px;
-  background-size: cover;
-  background-position: center;
-  position: relative;
-  > div {
-    position: absolute;
-    inset: auto 0 0;
-    color: white;
-    padding: 100px 40px 45px;
-    background: linear-gradient(transparent, #000b);
-    h2 {
-      font-size: 45px;
-      margin-bottom: 20px;
-    }
-    em {
-      color: #e5d0ff;
-    }
-    p:last-child {
-      font-size: 12px;
-    }
-  }
-}
 .auth-form {
   padding: 55px;
   h1 {
@@ -419,14 +396,11 @@
   .auth-layout {
     grid-template-columns: 1fr;
   }
-  .auth-photo {
-    min-height: 300px;
-    > div {
-      padding: 60px 25px 25px;
-      h2 {
-        font-size: 32px;
-      }
-    }
+  .auth-layout .auth-guide {
+    justify-self: center;
+    max-width: 475px;
+    aspect-ratio: auto;
+    order: 1;
   }
   .auth-form {
     padding: 32px 24px;

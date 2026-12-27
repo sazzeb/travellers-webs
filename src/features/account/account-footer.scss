@@ -7,8 +7,7 @@
     max-width: 1480px;
     margin: auto;
   }
-  a,
-  summary {
+  a {
     display: inline-flex;
     align-items: center;
     gap: 9px;
@@ -53,7 +52,7 @@
       line-height: 1.58;
       margin: 12px 0 17px;
     }
-    a {
+    > div > a {
       font-weight: 700;
       border-radius: 28px;
       background: #623182;
@@ -80,9 +79,8 @@
       }
     }
   }
-  .tw-tram {
+  .tw-postcard-photo {
     aspect-ratio: 556/217;
-    background: var(--postal) 92.48% 11.07% / 245.86% auto no-repeat;
   }
   .tw-stamp {
     align-self: start;
@@ -128,18 +126,6 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 16px;
-    }
-  }
-  details {
-    margin-top: auto;
-    font-size: 13px;
-    p {
-      max-width: 33ch;
-      margin-top: 10px;
-      color: var(--muted);
-    }
-    svg {
-      color: #b69bca;
     }
   }
   .tw-footer-logo {

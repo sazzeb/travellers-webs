@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { PostcardPhoto } from '@/features/design/postcard-photo';
 import { Icon } from '@/components/ui/icon';
 import { useVisitorPostcard } from '@/features/design/visitor-postcard';
 
@@ -14,15 +14,7 @@ const lisbon = {
 };
 
 export function AccountFooter({ dark }: { dark: boolean }) {
-  const [allowed, setAllowed] = useState(false);
-  useEffect(() => {
-    // Opening an account should never prompt for location or delay navigation.
-    navigator.permissions?.query({ name: 'geolocation' }).then(
-      (permission) => setAllowed(permission.state === 'granted'),
-      () => undefined,
-    );
-  }, []);
-  const visitor = useVisitorPostcard(allowed);
+  const visitor = useVisitorPostcard();
   const card = visitor?.country ? visitor : lisbon;
   return (
     <footer className="tw-account-footer" data-theme={dark ? 'dark' : 'light'}>
@@ -33,8 +25,9 @@ export function AccountFooter({ dark }: { dark: boolean }) {
             {card.city}
           </h2>
           <p>{card.culture}</p>
-          <Link href="/destinations/lisbon">
-            Open Lisbon guide <Icon name="arrow" size={16} />
+          <Link href={card === lisbon ? '/destinations/lisbon' : '/guides'}>
+            {card === lisbon ? 'Open Lisbon guide' : 'Explore city guides'}{' '}
+            <Icon name="arrow" size={16} />
           </Link>
         </div>
         <div aria-hidden="true" className="tw-stamp">
@@ -42,7 +35,7 @@ export function AccountFooter({ dark }: { dark: boolean }) {
           <span>{card.city}</span>
         </div>
         <figure>
-          <div className="tw-tram" role="img" aria-label="A tram in Lisbon" />
+          <PostcardPhoto className="tw-postcard-photo" />
           <figcaption>
             {card.region}
             {visitor?.weatherSource && (
@@ -57,16 +50,6 @@ export function AccountFooter({ dark }: { dark: boolean }) {
             <span aria-hidden="true" />
             TravelWise
           </Link>
-          <details>
-            <summary>
-              <Icon name="globe" size={15} />
-              Photography &amp; map credits
-            </summary>
-            <p>
-              TravelWise account artwork · Barcelona and Lisbon. Saved trips use photos from their
-              listings. Map links open Google Maps.
-            </p>
-          </details>
         </div>
         <div>
           <small>Explore</small>

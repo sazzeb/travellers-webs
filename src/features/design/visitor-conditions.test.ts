@@ -26,6 +26,7 @@ it('recovers from both a blocked location provider and a missing weather observa
   expect(await lookupVisitor()).toEqual({
     city: 'Sugar Land',
     country: 'United States',
+    countryCode: 'US',
     culture:
       'Listen for the accordion and bajo sexto playing together, the signature sound of Texas conjunto music.',
     region: 'Texas, United States',
@@ -62,9 +63,23 @@ it('uses device coordinates instead of IP and displays Celsius outside the US', 
   expect(await lookupVisitor()).toMatchObject({
     city: 'Paris',
     region: 'Île-de-France, France',
+    countryCode: 'FR',
     temperature: '0 °C',
   });
   expect(fetcher.mock.calls[0][0]).toContain('latitude=48.86&longitude=2.35');
+});
+
+it('uses a network country without asking for device permission or requiring weather data', async () => {
+  const getCurrentPosition = vi.fn();
+  vi.stubGlobal('navigator', {
+    permissions: { query: async () => ({ state: 'prompt' }) },
+    geolocation: { getCurrentPosition },
+  });
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ country_code: ' jp ' }));
+  vi.stubGlobal('fetch', fetcher);
+  expect(await lookupVisitor()).toMatchObject({ country: 'Japan', countryCode: 'JP' });
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(fetcher).toHaveBeenCalledOnce();
 });
 
 it('preserves the city if both weather providers are offline', async () => {

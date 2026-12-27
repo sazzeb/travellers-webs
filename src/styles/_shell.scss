@@ -98,6 +98,8 @@
 .postcard-copy {
   padding: 44px;
   position: relative;
+  min-width: 0;
+  container-type: inline-size;
 }
 .postcard-greeting {
   font-family: var(--font-serif), serif;
@@ -107,8 +109,9 @@
   margin-top: 25px;
 }
 .postcard h2 {
-  font-size: 100px;
-  letter-spacing: -8px;
+  font-size: min(100px, 18cqi);
+  letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
   margin-bottom: 25px;
 }
 .postmark {
@@ -119,8 +122,6 @@
   color: var(--muted);
 }
 .postcard-image {
-  background-size: cover;
-  background-position: center;
   min-height: 320px;
 }
 .footer-bottom {
@@ -194,7 +195,7 @@
     padding: 28px;
   }
   .postcard h2 {
-    font-size: 72px;
+    font-size: min(72px, 18cqi);
   }
   .footer-bottom {
     grid-template-columns: 2fr 1fr;
