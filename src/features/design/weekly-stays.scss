@@ -1,0 +1,155 @@
+.design-layer.weekly-stays {
+  --muted: #615b65;
+  --line: #e1dde2;
+  --accent: #6234c8;
+  --surface: #fff;
+  padding: 34px 56px 0;
+  background: var(--surface);
+  color: #201b23;
+  font:
+    600 13px/1.4 var(--font-manrope),
+    sans-serif;
+  [data-theme='dark'] & {
+    --muted: #c5bccb;
+    --line: #493f51;
+    --accent: #c4a7ff;
+    --surface: #16131a;
+    color: #faf7fc;
+  }
+  h2 {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 51px;
+    letter-spacing: -1.8px;
+    margin: 0 0 29px;
+  }
+  [role='status'] {
+    text-align: center;
+    padding: 80px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+  button {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .weekly-stays-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px 20px;
+  }
+  .weekly-stay {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 7px;
+    &:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+  }
+  .weekly-stay-main {
+    display: block;
+    &:hover h3 {
+      color: var(--accent);
+    }
+  }
+  .weekly-stay-picture {
+    position: relative;
+    height: 172px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--line);
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    span,
+    b {
+      position: absolute;
+      top: 10px;
+      background: rgb(255 255 255 / 95%);
+      color: #201b23;
+      border-radius: 30px;
+    }
+    span {
+      left: 10px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+    b {
+      right: 10px;
+      width: 30px;
+      text-align: center;
+      font: 19px/30px sans-serif;
+    }
+  }
+  h3 {
+    margin: 12px 8px 0;
+    font-size: 20px;
+    letter-spacing: -0.6px;
+    line-height: 25px;
+    height: 50px;
+    font-weight: 800;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  p,
+  small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted);
+  }
+  p {
+    margin: 2px 8px 12px;
+  }
+  .weekly-stay-offer,
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-inline: 8px;
+    gap: 6px;
+  }
+  .weekly-stay-offer {
+    border-top: 1px solid var(--line);
+    padding: 10px 0 8px;
+    > div {
+      min-width: 0;
+    }
+    strong {
+      display: block;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.7px;
+      line-height: 32px;
+    }
+    strong.compact {
+      font-size: 16px;
+    }
+    > span {
+      white-space: nowrap;
+      color: var(--accent);
+      font-weight: 800;
+    }
+    small {
+      font-size: 12px;
+    }
+  }
+  footer {
+    color: var(--muted);
+    font-size: 11px;
+    padding: 3px 0 5px;
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+}

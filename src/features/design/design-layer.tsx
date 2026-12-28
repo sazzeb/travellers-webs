@@ -13,6 +13,10 @@ import { partyFieldDisabled } from './travel-party';
 import { OriginPicker } from './origin-picker';
 import { VisitorPostcardText } from './visitor-postcard';
 import { PostcardPhoto } from './postcard-photo';
+import { LandmarkBanner } from './landmark-banner';
+import { WeeklyStays, WeeklyStayProvider } from './weekly-stays';
+import { WeeklyStayMap } from './weekly-stay-map';
+import { WeeklyEvents } from './weekly-events';
 import { searchedPlaces } from './destination-selection';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 
@@ -65,10 +69,21 @@ export const DesignLayer = memo(function DesignLayer({
       'Required: origin & destination, dates & duration, travel party, accommodation and at least two interests.';
   if (text === 'Choose departure and return dates, or continue if your dates are open.')
     text = 'Choose both departure and return dates before searching.';
+  if (layer.key === '7:996/7:1001/7:497' || layer.key === '7:3221/7:3226/7:2722')
+    text = 'Select a rate on the map to see the stay.';
   const changed = text !== layer.text;
   const searchButton =
     onSearch && layer.children?.some((child) => /^Review trip(?:\s*→)?$/i.test(child.text ?? ''));
   const style: CSSProperties = { ...layer.style };
+  if (layer.key === '7:996/7:1001/7:498' || layer.key === '7:3221/7:3226/7:2723') {
+    return <WeeklyStayMap layer={layer} />;
+  }
+  if (layer.key === '7:996/7:1003' || layer.key === '7:3221/7:3228') {
+    return <WeeklyEvents style={style} layerId={layer.id} />;
+  }
+  if (layer.key === '7:996/7:1002' || layer.key === '7:3221/7:3227') {
+    return <WeeklyStays style={style} layerId={layer.id} />;
+  }
   const searchLocked = searchButton && !!searchBlocked;
   if (searchLocked)
     Object.assign(style, { filter: 'grayscale(1)', opacity: 0.5, cursor: 'not-allowed' });
@@ -210,6 +225,17 @@ export const DesignLayer = memo(function DesignLayer({
         ))
       )}
       {layer.children?.map((child, index, siblings) => {
+        if (layer.key === '7:996/7:997/7:230' || layer.key === '7:3221/7:3222/7:2455') {
+          if (child.name.startsWith('Eixample from above'))
+            return <LandmarkBanner key={child.key} style={child.style} />;
+          // The photo now owns its country badge, pin and both caption lines.
+          if (
+            ['Spain', 'map-pin', 'Eixample, Barcelona', '41.39° N   /   2.17° E'].includes(
+              child.name,
+            )
+          )
+            return null;
+        }
         if (child.name === 'Need help signing in?' || child.name === 'Photography & map credits')
           return null;
         if (
@@ -349,7 +375,11 @@ export const DesignLayer = memo(function DesignLayer({
           : undefined
       }
     >
-      {content}
+      {root && (layer.id === '7:996' || layer.id === '7:3221') ? (
+        <WeeklyStayProvider>{content}</WeeklyStayProvider>
+      ) : (
+        content
+      )}
     </div>
   );
 });

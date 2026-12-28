@@ -1,0 +1,71 @@
+.landmark-banner {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(115deg, #1e423c, #416a5f);
+
+  figcaption {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 44%,
+      rgb(6 10 19 / 12%) 57%,
+      rgb(6 10 19 / 78%)
+    );
+    color: white;
+    font:
+      700 12px/28px var(--font-manrope),
+      sans-serif;
+    pointer-events: none;
+  }
+
+  figcaption > span {
+    position: absolute;
+    left: 49px;
+    top: 30px;
+    padding: 0 14px;
+    border-radius: 14px;
+    background: #f8f2ff;
+    color: #38204f;
+
+    &.badge-right {
+      left: auto;
+      right: 28px;
+    }
+  }
+
+  figcaption > strong,
+  small {
+    position: absolute;
+    left: 76px;
+    text-shadow: 0 1px 5px rgb(0 0 0 / 55%);
+  }
+
+  figcaption > strong {
+    top: 306px;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 34px;
+    letter-spacing: -0.5px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: -25px;
+      top: 10px;
+      width: 17px;
+      height: 17px;
+      background: url('/design/assets/a383934a523e2545b5f29d8d.svg') center / contain no-repeat;
+    }
+  }
+
+  small {
+    top: 338px;
+    font-size: 11px;
+    line-height: 18px;
+    letter-spacing: 0.06em;
+    word-spacing: 0.12em;
+  }
+}

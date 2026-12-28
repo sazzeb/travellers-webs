@@ -1,0 +1,136 @@
+.design-layer.weekly-events {
+  background: #251a2b;
+  color: #fff9ff;
+  padding: 39px 56px 0;
+  font:
+    600 13px/1.45 var(--font-manrope),
+    sans-serif;
+  --event-accent: #d8b7ff;
+  --event-muted: #d9c9e0;
+  --event-surface: #322639;
+  [data-theme='dark'] & {
+    background: #211824;
+    --event-surface: #2c2233;
+  }
+  h2 {
+    margin: 0 0 9px;
+    font-weight: 800;
+    font-size: 40px;
+    letter-spacing: -1.8px;
+    line-height: 52px;
+  }
+  > p {
+    color: var(--event-muted);
+    font-size: 16px;
+    line-height: 24px;
+    margin: 0 0 30px;
+  }
+  [role='status'] {
+    text-align: center;
+    font-size: 18px;
+    padding: 80px;
+    button {
+      cursor: pointer;
+      text-decoration: underline;
+      color: var(--event-accent);
+    }
+  }
+  .weekly-events-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 21px 20px;
+  }
+  article {
+    min-width: 0;
+    height: 321px;
+    background: var(--event-surface);
+    border: 1px solid #514158;
+    border-radius: 15px;
+    &:focus-within {
+      outline: 2px solid var(--event-accent);
+      outline-offset: 3px;
+    }
+  }
+  a {
+    display: block;
+    padding: 7px;
+    height: 100%;
+    color: inherit;
+    &:hover h3 {
+      color: var(--event-accent);
+    }
+  }
+  .event-photo {
+    position: relative;
+    height: 150px;
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 9px;
+    }
+    time {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      padding: 6px 10px;
+      background: #fff9ed;
+      color: #251a2b;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+  }
+  .event-details {
+    padding: 9px 9px 0;
+    small,
+    p {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+    small {
+      color: var(--event-accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    h3 {
+      font-size: 19px;
+      line-height: 22px;
+      height: 44px;
+      margin: 3px 0 5px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+    p {
+      color: var(--event-muted);
+      line-height: 19px;
+    }
+  }
+  .event-tickets {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 7px;
+    color: var(--event-accent);
+    font-weight: 800;
+    strong {
+      font-size: 15px;
+    }
+    span {
+      white-space: nowrap;
+    }
+    b {
+      font-size: 16px;
+      margin-left: 3px;
+    }
+  }
+}

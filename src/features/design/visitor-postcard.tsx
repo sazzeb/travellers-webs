@@ -40,9 +40,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useVisitorPostcard() {
+const inactive = () => () => {};
+
+export function useVisitorPostcard(enabled = true) {
   return useSyncExternalStore(
-    subscribe,
+    enabled ? subscribe : inactive,
     () => cached,
     () => undefined,
   );

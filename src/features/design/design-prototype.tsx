@@ -18,6 +18,10 @@ import { stageGuestSearch } from './guest-search';
 import { saveSearch } from '../recommendations/search-result';
 import { currentSearchesPath } from '../account/sections';
 import { useDesignPrototype } from './use-design-prototype';
+import { useDiscover } from './use-discover';
+import { EventContext, useEventPool } from './weekly-events';
+import { StayContext, useStayFeed } from './weekly-stays';
+import { bindPlannerDialog, bindPlannerHome, plannerPicks } from './planner-layout';
 import type { DesignAction, DesignLayer as Layer, DesignVariables } from './types';
 
 import './design-prototype.scss';
@@ -142,6 +146,10 @@ export function DesignPrototype({
 }) {
   const dark = useDisplayTheme(owner, savedTheme);
   const prototype = useDesignPrototype(initialScreen, scope, false, owner ? dark : undefined);
+  const discovery = useDiscover(prototype.screen);
+  const home = prototype.screen?.id === '7:996' || prototype.screen?.id === '7:3221';
+  const stays = useStayFeed(home);
+  const events = useEventPool(home);
   const pending = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState('');
   const [searching, setSearching] = useState(false);
@@ -177,7 +185,10 @@ export function DesignPrototype({
         {prototype.error || 'Loading TravelWise…'}
       </div>
     );
-  const screen = prototype.screen;
+  const picks = plannerPicks(events.cards ?? [], stays.cards ?? [], discovery.shopping ?? []);
+  const screen = home
+    ? bindPlannerHome(discovery.screen ?? prototype.screen, picks)
+    : prototype.screen;
   const brief = findBrief(screen);
   const locations =
     brief && locationStep(selectedGroups(brief, prototype.variables), prototype.variables);
@@ -254,103 +265,107 @@ export function DesignPrototype({
       live && child === hero ? { ...child, children: child.children?.filter(content) } : child,
     );
   return (
-    <>
-      {live && (
-        <SiteHeader
-          name={travelerName}
-          photoUrl={photoUrl}
-          dark={dark}
-          navigate={hero ? activate : undefined}
-        />
-      )}
-      {notice && (
-        <div className="design-error trip-search-notice" role="status">
-          {notice}
-          <button
-            type="button"
-            onClick={() => {
-              pending.current?.abort();
-              setNotice('');
-            }}
-          >
-            {searching ? 'Cancel' : 'Dismiss'}
-          </button>
-        </div>
-      )}
-      {prototype.error && (
-        <div className="design-error" role="alert">
-          {prototype.error}
-        </div>
-      )}
-      <div
-        className={form ? 'design-viewport tw-access' : 'design-viewport'}
-        data-theme={screen.name.includes('Dark') ? 'dark' : 'light'}
-        data-screen-id={screen.id}
-        aria-busy={prototype.loading}
-        style={{
-          width: screen.style.width * scale,
-          height: screen.style.height * scale,
-          marginTop: live ? -85 * scale : undefined,
-        }}
-      >
+    <StayContext.Provider value={home ? stays : null}>
+      <EventContext.Provider value={home ? events : null}>
+        {live && (
+          <SiteHeader
+            name={travelerName}
+            photoUrl={photoUrl}
+            dark={dark}
+            navigate={hero ? activate : undefined}
+          />
+        )}
+        {notice && (
+          <div className="design-error trip-search-notice" role="status">
+            {notice}
+            <button
+              type="button"
+              onClick={() => {
+                pending.current?.abort();
+                setNotice('');
+              }}
+            >
+              {searching ? 'Cancel' : 'Dismiss'}
+            </button>
+          </div>
+        )}
+        {prototype.error && (
+          <div className="design-error" role="alert">
+            {prototype.error}
+          </div>
+        )}
         <div
-          className="design-canvas"
+          className={form ? 'design-viewport tw-access' : 'design-viewport'}
+          data-theme={screen.name.includes('Dark') ? 'dark' : 'light'}
+          data-screen-id={screen.id}
+          aria-busy={prototype.loading}
           style={{
-            width: screen.style.width,
-            height: screen.style.height,
-            transform: `scale(${scale})`,
+            width: screen.style.width * scale,
+            height: screen.style.height * scale,
+            marginTop: live ? -85 * scale : undefined,
           }}
         >
-          <DesignLayer
-            layer={live || form || guide ? { ...screen, children } : screen}
+          <div
+            className="design-canvas"
+            style={{
+              width: screen.style.width,
+              height: screen.style.height,
+              transform: `scale(${scale})`,
+            }}
+          >
+            <DesignLayer
+              layer={live || form || guide ? { ...screen, children } : screen}
+              variables={prototype.variables}
+              onAction={prototype.execute}
+              onSearch={search}
+              onContinue={locations?.issue ? advance : undefined}
+              searchBlocked={
+                searching ? 'Searching for trips…' : searchBlockReason(screen, prototype.variables)
+              }
+              suppressTimers={prototype.reviewMode}
+              root
+            />
+            {form && (
+              <div className="design-layer tw-access-form" style={form.style}>
+                {accountForm}
+              </div>
+            )}
+            {guide && <AuthFieldGuide style={{ ...guide.style, position: 'absolute' }} />}
+          </div>
+        </div>
+        {country && destinationStep && (
+          <DestinationPicker
+            guest={travelerName === null && !scope}
+            key={country.code}
+            country={country}
+            variables={prototype.variables}
+            dark={screen.name.includes(' · Dark · ')}
+            onClose={() => setDestinationStep(null)}
+            onConfirm={(region, cities, regionSymbol) => {
+              setDestinationStep(null);
+              execute([
+                ...destinationActions(country.code, region, cities, regionSymbol),
+                ...destinationStep,
+              ]);
+            }}
+          />
+        )}
+        {prototype.overlays.map((layer, index) => (
+          <PrototypeDialog
+            key={`${index}-${layer.id}`}
+            originForm={screen.children?.find(
+              (child) => child.name === 'Origin & destination · Form',
+            )}
+            layer={
+              home ? bindPlannerDialog(discovery.overlay(layer), picks) : discovery.overlay(layer)
+            }
             variables={prototype.variables}
             onAction={prototype.execute}
-            onSearch={search}
-            onContinue={locations?.issue ? advance : undefined}
-            searchBlocked={
-              searching ? 'Searching for trips…' : searchBlockReason(screen, prototype.variables)
-            }
+            onClose={prototype.closeOverlay}
             suppressTimers={prototype.reviewMode}
-            root
           />
-          {form && (
-            <div className="design-layer tw-access-form" style={form.style}>
-              {accountForm}
-            </div>
-          )}
-          {guide && <AuthFieldGuide style={{ ...guide.style, position: 'absolute' }} />}
-        </div>
-      </div>
-      {country && destinationStep && (
-        <DestinationPicker
-          guest={travelerName === null && !scope}
-          key={country.code}
-          country={country}
-          variables={prototype.variables}
-          dark={screen.name.includes(' · Dark · ')}
-          onClose={() => setDestinationStep(null)}
-          onConfirm={(region, cities, regionSymbol) => {
-            setDestinationStep(null);
-            execute([
-              ...destinationActions(country.code, region, cities, regionSymbol),
-              ...destinationStep,
-            ]);
-          }}
-        />
-      )}
-      {prototype.overlays.map((layer, index) => (
-        <PrototypeDialog
-          key={`${index}-${layer.id}`}
-          originForm={screen.children?.find(
-            (child) => child.name === 'Origin & destination · Form',
-          )}
-          layer={layer}
-          variables={prototype.variables}
-          onAction={prototype.execute}
-          onClose={prototype.closeOverlay}
-          suppressTimers={prototype.reviewMode}
-        />
-      ))}
-    </>
+        ))}
+      </EventContext.Provider>
+    </StayContext.Provider>
   );
 }

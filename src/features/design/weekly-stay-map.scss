@@ -1,0 +1,217 @@
+.design-layer.weekly-stay-map {
+  --pin: #26333b;
+  --selected: #7443c9;
+  --muted: #615b65;
+  --accent: #6234c8;
+  --line: #e1dde2;
+  --surface: white;
+  --button-text: white;
+  font:
+    600 14px/1.45 var(--font-manrope),
+    sans-serif;
+  color: #201b23;
+  [data-theme='dark'] & {
+    --muted: #c5bccb;
+    --accent: #c9aff8;
+    --surface: #241f29;
+    --line: #443b4a;
+    --button-text: #271338;
+    color: #faf7fa;
+  }
+  .stay-atlas {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    background-size: 100% 100%;
+    border-radius: 16px;
+    isolation: isolate;
+  }
+  .stay-leaders {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--pin);
+    .selected {
+      color: var(--selected);
+    }
+    line {
+      stroke: currentColor;
+      stroke-width: 1.7;
+    }
+    circle {
+      fill: currentColor;
+      stroke: white;
+      stroke-width: 1.5;
+    }
+  }
+  button {
+    cursor: pointer;
+  }
+  .stay-pin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: absolute;
+    padding: 0 10px;
+    border: none;
+    background: var(--pin);
+    color: white;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 27px;
+    white-space: nowrap;
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    i {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+    }
+    &[aria-pressed='true'],
+    &:hover {
+      background: var(--selected);
+    }
+    &:focus-visible {
+      outline: 3px solid var(--selected);
+      outline-offset: 3px;
+    }
+  }
+  .stay-legend {
+    position: absolute;
+    left: 17px;
+    top: 381px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    border-radius: 12px;
+    padding: 0 9px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    height: 31px;
+    font-size: 10.5px;
+    font-weight: 700;
+    span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    span::before {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--pin);
+    }
+    span:first-child::before {
+      background: var(--selected);
+    }
+  }
+  .mapped-stay,
+  [role='status'] {
+    position: absolute;
+    inset: 0 0 0 951px;
+    border-left: 1px solid var(--line);
+    padding: 19px 21px 16px 20px;
+  }
+  [role='status'] {
+    display: grid;
+    align-content: center;
+    text-align: center;
+    gap: 12px;
+    button {
+      color: var(--accent);
+    }
+  }
+  .mapped-photo,
+  img {
+    display: block;
+    width: 335px;
+    height: 154px;
+    object-fit: cover;
+    border-radius: 11px;
+  }
+  strong {
+    display: block;
+    margin: 18px 0 8px 1px;
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h3,
+  p,
+  .mapped-type {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  h3 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 35px;
+    letter-spacing: -1px;
+    font-weight: 800;
+  }
+  p {
+    margin: 4px 0 0 1px;
+    line-height: 22px;
+    color: var(--muted);
+  }
+  .mapped-type {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 21px;
+    margin: 16px 0 0 1px;
+    text-transform: capitalize;
+  }
+  .mapped-rate {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    line-height: 34px;
+    margin-top: 18px;
+    white-space: nowrap;
+    b {
+      font-weight: 800;
+      font-size: 25px;
+      letter-spacing: -0.8px;
+    }
+    b.compact {
+      font-size: 18px;
+    }
+    span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+  }
+  .mapped-link {
+    display: flex;
+    position: absolute;
+    left: 21px;
+    right: 21px;
+    bottom: 16px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: var(--accent);
+    color: var(--button-text);
+    border-radius: 21px;
+    height: 42px;
+    font-weight: 700;
+    span {
+      font-size: 18px;
+    }
+    &:hover {
+      filter: brightness(1.1);
+    }
+  }
+}
